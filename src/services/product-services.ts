@@ -20,7 +20,7 @@ export const findProductVariantService = async (
 ) => {
   const product = await findProductService(productId);
   if (!product) {
-    throw new NotFoundError("Product is not found");
+    throw new NotFoundError("Product is not found!");
   }
 
   const variant = product?.variants.find(

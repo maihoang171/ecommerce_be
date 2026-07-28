@@ -103,7 +103,7 @@ describe("cart services", () => {
         );
       } catch (error: any) {
         expect(error).instanceOf(NotFoundError);
-        expect(error.message).toBe("user is not found");
+        expect(error.message).toBe("User is not found!");
       }
     });
 
@@ -124,7 +124,7 @@ describe("cart services", () => {
       } catch (error: any) {
         expect(error).instanceOf(BadRequestError);
         expect(error.message).toBe(
-          "Requested quantity exceeds available stock.",
+          "Requested quantity exceeds available stock!",
         );
       }
     });
@@ -156,7 +156,7 @@ describe("cart services", () => {
       } catch (error: any) {
         expect(error).instanceOf(BadRequestError);
         expect(error.message).toBe(
-          "Requested quantity exceeds available stock.",
+          "Requested quantity exceeds available stock!",
         );
       }
     });

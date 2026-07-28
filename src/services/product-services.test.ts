@@ -41,7 +41,7 @@ describe("product service", () => {
   });
 
   describe("findProductVariantService", () => {
-    it("should throw error when product is not found", async () => {
+    it("should throw error when product is not found!", async () => {
       vi.mocked(prisma.product.findFirst).mockResolvedValue(null);
 
       try {
@@ -53,7 +53,7 @@ describe("product service", () => {
       } catch (error: any) {
         expect(error).instanceOf(NotFoundError);
 
-        expect(error.message).toBe("product is not found");
+        expect(error.message).toBe("Product is not found!");
       }
     });
 
@@ -70,7 +70,7 @@ describe("product service", () => {
       } catch (error: any) {
         expect(error).instanceOf(NotFoundError);
 
-        expect(error.message).toBe("color and size is not found or invalid");
+        expect(error.message).toBe("Color and size is not found or invalid!");
       }
     });
 
@@ -97,7 +97,7 @@ describe("product service", () => {
       } catch (error: any) {
         expect(error).instanceOf(NotFoundError);
 
-        expect(error.message).toBe("product is not found");
+        expect(error.message).toBe("Product is not found!");
       }
     });
 
