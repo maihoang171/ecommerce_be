@@ -41,12 +41,12 @@ export const addToCartService = async (
 ) => {
   const user = await findUserByIdService(userId);
   if (!user) {
-    throw new NotFoundError("user is not found");
+    throw new NotFoundError("User is not found!");
   }
 
   const variant = await findProductVariantService(productId, color, size);
   if (variant.stockQuantity === 0) {
-    throw new BadRequestError("Requested quantity exceeds available stock.");
+    throw new BadRequestError("Requested quantity exceeds available stock!");
   }
 
   let cart = await findCartService(userId);
@@ -60,7 +60,7 @@ export const addToCartService = async (
     if (itemInCart) {
       if (itemInCart.quantity + 1 > variant.stockQuantity) {
         throw new BadRequestError(
-          "Requested quantity exceeds available stock.",
+          "Requested quantity exceeds available stock!",
         );
       }
       await tx.cartItem.update({

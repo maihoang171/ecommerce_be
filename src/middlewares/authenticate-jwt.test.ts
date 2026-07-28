@@ -39,7 +39,7 @@ describe("authenticateJwt", () => {
 
     const errorArg = mockNext.mock.calls[0]![0];
     expect(errorArg.message).toBe(
-      "Invalid or expired token. Please login again.",
+      "Invalid or expired token. Please login again!",
     );
   });
 
@@ -52,7 +52,7 @@ describe("authenticateJwt", () => {
 
     const errArg = mockNext.mock.calls[0]![0];
     expect(errArg.message).toBe(
-      "Invalid or expired token. Please login again.",
+      "Invalid or expired token. Please login again!",
     );
   });
   it("should verify the token and call next when token is valid", () => {
@@ -85,7 +85,7 @@ describe("authenticateJwt", () => {
 
     const errArg = mockNext.mock.calls[0]![0];
     expect(errArg.message).toBe(
-      "Invalid or expired token. Please login again.",
+      "Invalid or expired token. Please login again!",
     );
   });
 });

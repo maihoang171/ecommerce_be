@@ -20,14 +20,14 @@ export const findProductVariantService = async (
 ) => {
   const product = await findProductService(productId);
   if (!product) {
-    throw new NotFoundError("product is not found");
+    throw new NotFoundError("Product is not found");
   }
 
   const variant = product?.variants.find(
     (v: any) => v.color === color && v.size === size,
   );
   if (!variant) {
-    throw new NotFoundError("color and size is not found or invalid");
+    throw new NotFoundError("Color and size is not found or invalid!");
   }
 
   return variant;
@@ -36,7 +36,7 @@ export const findProductVariantService = async (
 export const findRelatedProductsService = async (productId: number) => {
   const product = await findProductService(productId);
   if (!product) {
-    throw new NotFoundError("product is not found");
+    throw new NotFoundError("Product is not found!");
   }
 
   return await prisma.product.findMany({

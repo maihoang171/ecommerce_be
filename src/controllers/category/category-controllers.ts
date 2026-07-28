@@ -35,7 +35,7 @@ export const findProductListByCategorySlugController = async (
     const targetSlug = childSlug || parentSlug;
     
     if (!targetSlug) {
-      throw new BadRequestError("Missing category slug");
+      throw new BadRequestError("Missing category slug!");
     }
 
     const productList = await findProductListByCategorySlugService(

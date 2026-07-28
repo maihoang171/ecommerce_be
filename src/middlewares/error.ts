@@ -16,21 +16,21 @@ export const errorHandler = (
 ) => {
   console.log("Error detected: ", err);
   let statusCode = err.statusCode || 500;
-  let message = err.message || "Internal server error";
+  let message = err.message || "Internal server error!";
 
   if (err.message.toLowerCase().includes("prisma")) {
     statusCode = 500;
-    message = "Server is undergoing maintenance. Please try again later.";
+    message = "Server is undergoing maintenance. Please try again later!";
   }
 
   if (err.code === "P2002") {
     statusCode = 409;
-    message = "Duplicate record found";
+    message = "Duplicate record found!";
   }
 
   if (err instanceof ZodError) {
     statusCode = 400;
-    message = "Missing fields or invalid input";
+    message = "Missing fields or invalid input!";
   }
 
   console.error(`Error: ${message}`);

@@ -24,7 +24,7 @@ export const registerService = async (
   const existingUser = await findUserByUsernameService(username);
 
   if (existingUser) {
-    throw new ConflictError("Username already exists");
+    throw new ConflictError("Username already exists!");
   }
 
   const hashedPassword = hashPassword(password);
@@ -42,7 +42,7 @@ export const registerService = async (
 export const loginService = async (username: string, password: string) => {
   const user = await findUserByUsernameService(username);
 
-  const invalidMsg = "Invalid username or password";
+  const invalidMsg = "Invalid username or password!";
 
   if (!user) {
     throw new UnauthorizedError(invalidMsg);

@@ -21,7 +21,7 @@ export const findProductController = async (
     const numericId = Number(id);
 
     if (isNaN(numericId)) {
-      throw new BadRequestError("Product id must be valid number");
+      throw new BadRequestError("Product id must be valid number!");
     }
 
     const product = await findProductService(numericId);

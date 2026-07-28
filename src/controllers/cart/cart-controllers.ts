@@ -15,7 +15,7 @@ export const addToCartController = async (
     const numericProductId = Number(productId);
 
     if (isNaN(numericUserId) || isNaN(numericProductId)) {
-      throw new BadRequestError("User id or product id must be valid number");
+      throw new BadRequestError("User id or product id must be valid number!");
     }
 
     const cart = await addToCartService(

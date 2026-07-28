@@ -73,7 +73,7 @@ describe("find productList", () => {
 
     const errArg = mockNext.mock.calls[0]![0];
     expect(errArg.statusCode).toBe(400);
-    expect(errArg.message).toBe("Missing category slug");
+    expect(errArg.message).toBe("Missing category slug!");
   });
 
   it("should pass error to next() on internal server error", async () => {
