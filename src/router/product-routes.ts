@@ -1,5 +1,5 @@
 import express from "express"
-import { findProductController } from "../controllers/product/product-controllers"
+import { findProductController } from "../features/product/controllers/product-controllers"
 
 const productRouter = express.Router()
 

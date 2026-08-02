@@ -1,5 +1,5 @@
 import express from "express";
-import { findCampaignListController } from "../controllers/campaign/campaign-controllers";
+import { findCampaignListController } from "../features/campaign/controllers/campaign-controllers";
 
 const campaignRouter = express.Router();
 

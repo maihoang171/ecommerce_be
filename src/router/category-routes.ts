@@ -2,7 +2,7 @@ import express from "express";
 import {
   findCategoryListController,
   findProductListByCategorySlugController,
-} from "../controllers/category/category-controllers";
+} from "../features/category/controllers/category-controllers";
 
 const categoryRouter = express.Router();
 

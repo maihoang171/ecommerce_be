@@ -1,0 +1,47 @@
+import { prisma } from "../../../lib/prisma";
+import { findCategoryIdsBySlug } from "../utils/category-utils";
+
+export const findCategoryListService = async () => {
+  return await prisma.category.findMany({
+    where: {
+      parentId: null,
+    },
+    include: {
+      children: {
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          imageUrl: true,
+          type: true,
+        },
+        orderBy: { name: "asc" },
+      },
+      campaigns: {
+        select: {
+          id: true,
+          title: true,
+          subTitle: true,
+          imageUrl: true,
+          linkUrl: true,
+        },
+      },
+    },
+  });
+};
+
+export const findProductListByCategorySlugService = async (slug: string) => {
+  const categoryIds = await findCategoryIdsBySlug(slug);
+
+  return await prisma.product.findMany({
+    where: {
+      isActive: true,
+      categoryId: { in: categoryIds },
+    },
+
+    include: {
+      images: true,
+      variants: true,
+    },
+  });
+};

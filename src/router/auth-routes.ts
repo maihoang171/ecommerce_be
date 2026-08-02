@@ -5,7 +5,7 @@ import {
   getMeController,
   refreshTokenController,
   logoutController,
-} from "../controllers/user/user-controllers";
+} from "../features/auth/controllers/auth-controllers";
 import { authenticateJwt } from "../middlewares/authenticate-jwt";
 
 const authRouter = express.Router();
