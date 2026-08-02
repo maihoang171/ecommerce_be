@@ -320,3 +320,31 @@ export const mockCart = {
   updatedAt: new Date(),
   items: mockCartItems,
 };
+
+export const mockCartItemsLocal = [
+  {
+    productId: 1,
+    quantity: 1,
+    color: "Vintage Wash",
+    size: "L",
+  },
+  {
+    productId: 1,
+    quantity: 1,
+    color: "Vintage Wash",
+    size: "M",
+  },
+];
+
+export const mockVariant = [{
+    id: 1,
+    productId: 1,
+    color: "Vintage Wash",
+    size: "L",
+  },
+  {
+    id: 2,
+    productId: 1,
+    color: "Vintage Wash",
+    size: "M",
+  },]

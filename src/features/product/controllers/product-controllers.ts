@@ -3,12 +3,13 @@ import type {
   Response,
   NextFunction,
 } from "express-serve-static-core";
-import { BadRequestError, NotFoundError } from "../../../errors/custom-errors";
+import { BadRequestError } from "../../../errors/custom-errors";
 import { sendSuccess } from "../../../utils/response-utils";
 import {
   findProductService,
   findRelatedProductsService,
 } from "../services/product-services";
+import { PRODUCT_MESSAGES } from "../constant/product-constants";
 
 export const findProductController = async (
   req: Request,
@@ -21,7 +22,7 @@ export const findProductController = async (
     const numericId = Number(id);
 
     if (isNaN(numericId)) {
-      throw new BadRequestError("Product id must be valid number!");
+      throw new BadRequestError(PRODUCT_MESSAGES.INVALID_PRODUCT_ID);
     }
 
     const product = await findProductService(numericId);

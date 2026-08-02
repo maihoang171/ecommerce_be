@@ -3,6 +3,7 @@ import { prisma } from "../../..//lib/prisma";
 import { hashPassword, hashToken, verifyPassword } from "../utils/user-utils";
 import { addDays } from "date-fns";
 import { ConflictError, UnauthorizedError } from "../../../errors/custom-errors";
+import { AUTH_MESSAGES } from "../constants/auth-constants";
 
 export const findUserByUsernameService = async (username: string) => {
   return await prisma.user.findUnique({
@@ -24,7 +25,7 @@ export const registerService = async (
   const existingUser = await findUserByUsernameService(username);
 
   if (existingUser) {
-    throw new ConflictError("Username already exists!");
+    throw new ConflictError(AUTH_MESSAGES.USERNAME_EXISTS);
   }
 
   const hashedPassword = hashPassword(password);
@@ -42,16 +43,14 @@ export const registerService = async (
 export const loginService = async (username: string, password: string) => {
   const user = await findUserByUsernameService(username);
 
-  const invalidMsg = "Invalid username or password!";
-
   if (!user) {
-    throw new UnauthorizedError(invalidMsg);
+    throw new UnauthorizedError(AUTH_MESSAGES.INVALID_CREDENTIALS);
   }
 
   const isPasswordValid = verifyPassword(password, user.password);
 
   if (!isPasswordValid) {
-    throw new UnauthorizedError(invalidMsg);
+    throw new UnauthorizedError(AUTH_MESSAGES.INVALID_CREDENTIALS);
   }
 
   return user;

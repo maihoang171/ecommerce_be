@@ -7,6 +7,7 @@ import {
 import jwt from "jsonwebtoken";
 import { createRefreshTokenService } from "../services/auth-services";
 import { sendError } from "../../../utils/response-utils";
+import { requireJwtSecret } from "./jwt-utils";
 
 vi.mock("jsonwebtoken", () => ({
   default: { sign: vi.fn() },
@@ -20,8 +21,11 @@ vi.mock("../../../utils/response-utils", () => ({
   sendError: vi.fn(),
 }));
 
+vi.mock("./jwt-utils", () => ({
+  requireJwtSecret: vi.fn(),
+}));
+
 describe("token utilities", () => {
-  const TEST_SECRET = "my-jwt-secret";
   const mockRes = {
     cookie: vi.fn(),
   } as unknown as Response;
@@ -29,7 +33,6 @@ describe("token utilities", () => {
   beforeEach(() => {
     vi.resetAllMocks();
 
-    vi.stubEnv("JWT_SECRET", TEST_SECRET);
     vi.stubEnv("NODE_ENV", "test");
   });
 
@@ -44,7 +47,8 @@ describe("token utilities", () => {
 
     it("should sign a JWT with the correct payload and set the accessToken cookie", () => {
       (jwt.sign as any).mockReturnValue(mockAccessToken);
-
+      const TEST_SECRET = "mock_secret";
+      vi.mocked(requireJwtSecret).mockReturnValue(TEST_SECRET);
       generateAndSetAccessToken(mockUser);
 
       expect(jwt.sign).toHaveBeenCalledWith(
@@ -69,7 +73,8 @@ describe("token utilities", () => {
 
     it("should sign a JWT with the correct payload, create a refresh token into the database and set the refreshToken cookie", async () => {
       (jwt.sign as any).mockReturnValue(mockRefreshToken);
-
+      const TEST_SECRET = "mock_secret";
+      vi.mocked(requireJwtSecret).mockReturnValue(TEST_SECRET);
       await createRefreshTokenService(mockUser.id, mockRefreshToken);
 
       await generateAndSetRefreshToken(mockRes, mockUser);
@@ -102,19 +107,19 @@ describe("token utilities", () => {
       );
     });
 
-    it("should return status code 500 and message on server error", async () => {
+    it("should throw when createRefreshTokenService fails", async () => {
       (jwt.sign as any).mockReturnValue(mockRefreshToken);
+
+      vi.mocked(requireJwtSecret).mockReturnValue("mock_secret");
 
       const errMsg = "Something went wrong when creating refresh token!";
       const mockError = new Error(errMsg);
 
-      await createRefreshTokenService(mockUser.id, mockRefreshToken);
-
       vi.mocked(createRefreshTokenService).mockRejectedValue(mockError);
 
-      await generateAndSetRefreshToken(mockRes, mockUser);
-
-      expect(sendError).toHaveBeenCalledWith(mockRes, 500, errMsg);
+      await expect(
+        generateAndSetRefreshToken(mockRes, mockUser),
+      ).rejects.toThrow(errMsg);
     });
 
     it("should turn secure true in production", async () => {

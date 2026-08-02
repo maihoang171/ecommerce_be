@@ -3,7 +3,7 @@ import type {
   Response,
   NextFunction,
 } from "express-serve-static-core";
-import { userResponseDto } from "./auth-dto";
+import { userResponseDto } from "../dto/auth-dto";
 import { baseUserSchema } from "../schemas/auth-schema";
 import {
   registerService,
@@ -12,10 +12,7 @@ import {
   verifyRefreshTokenService,
   logoutService,
 } from "../services/auth-services";
-import {
-  sendAuthSuccess,
-  sendSuccess,
-} from "../../../utils/response-utils";
+import { sendAuthSuccess, sendSuccess } from "../../../utils/response-utils";
 import {
   generateAndSetAccessToken,
   generateAndSetRefreshToken,
@@ -25,6 +22,7 @@ import {
   NotFoundError,
   UnauthorizedError,
 } from "../../../errors/custom-errors";
+import { AUTH_MESSAGES } from "../constants/auth-constants";
 
 export const registerController = async (
   req: Request,
@@ -52,10 +50,6 @@ export const loginController = async (
     const { username, password } = validatedData;
     const user = await loginService(username, password);
 
-    if (!user) {
-      throw new UnauthorizedError("Invalid username or password");
-    }
-
     const accessToken = generateAndSetAccessToken(user);
     await generateAndSetRefreshToken(res, user);
 
@@ -73,12 +67,12 @@ export const getMeController = async (
   try {
     const user = req.user;
     if (!user) {
-      throw new UnauthorizedError("Unauthorized access. Please login again!");
+      throw new UnauthorizedError(AUTH_MESSAGES.UNAUTHORIZED);
     }
 
     const userFromDB = await findUserByIdService(user.id);
     if (!userFromDB) {
-      throw new NotFoundError("User no longer exists. Please login again!");
+      throw new UnauthorizedError(AUTH_MESSAGES.UNAUTHORIZED);
     }
 
     sendSuccess(res, 200, userResponseDto(userFromDB));
@@ -95,9 +89,7 @@ export const refreshTokenController = async (
   try {
     const oldRefreshToken = req.cookies.refreshToken;
     if (!oldRefreshToken) {
-      throw new UnauthorizedError(
-        "Refresh token is missing. Please login again!",
-      );
+      throw new UnauthorizedError(AUTH_MESSAGES.UNAUTHORIZED);
     }
 
     let decoded: { id: number };
@@ -107,9 +99,7 @@ export const refreshTokenController = async (
         id: number;
       };
     } catch (jwtErr) {
-      throw new UnauthorizedError(
-        "Session expired or invalid token. Please login again!",
-      );
+      throw new UnauthorizedError(AUTH_MESSAGES.UNAUTHORIZED);
     }
 
     const isTokenValid = await verifyRefreshTokenService(
@@ -118,14 +108,12 @@ export const refreshTokenController = async (
     );
 
     if (!isTokenValid) {
-      throw new UnauthorizedError(
-        "Invalid refresh token or session expired. Please login again!",
-      );
+      throw new UnauthorizedError(AUTH_MESSAGES.UNAUTHORIZED);
     }
 
     const user = await findUserByIdService(decoded.id);
     if (!user) {
-      throw new NotFoundError("User no longer exists. Please login again!");
+      throw new UnauthorizedError(AUTH_MESSAGES.UNAUTHORIZED);
     }
 
     const accessToken = generateAndSetAccessToken(user);
@@ -154,7 +142,7 @@ export const logoutController = async (
         userId = decoded.id;
       } catch (error) {
         console.error(
-          "Error verifying refresh token during fallback logout:",
+          "Error verifying refresh token during fallback logout!",
           error,
         );
       }
@@ -169,9 +157,10 @@ export const logoutController = async (
       secure: process.env.NODE_ENV === "production",
       sameSite: "strict",
       path: "/api/v1/auth/refresh-token",
+      
     });
 
-    sendSuccess(res, 200, null, "Logged out successfully");
+    sendSuccess(res, 200, null, AUTH_MESSAGES.LOGOUT_SUCCESS);
   } catch (error) {
     next(error);
   }

@@ -1,8 +1,14 @@
 import { prisma } from "../../../lib/prisma";
 import { NotFoundError } from "../../../errors/custom-errors";
+import type { Prisma } from "@prisma/client";
+import { PRODUCT_MESSAGES } from "../constant/product-constants";
 
-export const findProductService = async (productId: number) => {
-  return await prisma.product.findFirst({
+export const findProductService = async (
+  productId: number,
+  tx?: Prisma.TransactionClient,
+) => {
+  const db = tx ?? prisma;
+  return await db.product.findFirst({
     where: {
       id: productId,
     },
@@ -17,17 +23,18 @@ export const findProductVariantService = async (
   productId: number,
   color: string,
   size: string,
+  tx?: Prisma.TransactionClient,
 ) => {
-  const product = await findProductService(productId);
+  const product = await findProductService(productId, tx);
   if (!product) {
-    throw new NotFoundError("Product is not found!");
+    throw new NotFoundError(PRODUCT_MESSAGES.PRODUCT_NOT_FOUND);
   }
 
   const variant = product?.variants.find(
     (v: any) => v.color === color && v.size === size,
   );
   if (!variant) {
-    throw new NotFoundError("Color and size is not found or invalid!");
+    throw new NotFoundError(PRODUCT_MESSAGES.VARIANT_NOT_FOUND);
   }
 
   return variant;
@@ -36,7 +43,7 @@ export const findProductVariantService = async (
 export const findRelatedProductsService = async (productId: number) => {
   const product = await findProductService(productId);
   if (!product) {
-    throw new NotFoundError("Product is not found!");
+    throw new NotFoundError(PRODUCT_MESSAGES.PRODUCT_NOT_FOUND);
   }
 
   return await prisma.product.findMany({

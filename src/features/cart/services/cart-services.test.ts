@@ -4,18 +4,17 @@ import { prisma } from "../../../lib/prisma";
 import {
   mockCart,
   mockCartItems,
+  mockCartItemsLocal,
   mockProductList,
   mockUserData,
+  mockVariant,
 } from "../../../tests/mockData";
-import {
-  addToCartService,
-  createCartService,
-  findCartService,
-  findItemInCart,
-} from "../services/cart-services";
+import { addToCartService, syncCartService } from "../services/cart-services";
 import { findUserByIdService } from "../../auth/services/auth-services";
 import { BadRequestError, NotFoundError } from "../../../errors/custom-errors";
 import { findProductVariantService } from "../../product/services/product-services";
+import { AUTH_MESSAGES } from "../../auth/constants/auth-constants";
+import { CART_MESSAGES } from "../constants/cart-constants";
 
 vi.mock("../../../lib/prisma", () => ({
   prisma: {
@@ -36,51 +35,19 @@ vi.mock("../../product/services/product-services", () => ({
 }));
 
 const mockTx = {
-  cartItem: { findFirst: vi.fn(), update: vi.fn(), create: vi.fn() },
+  cartItem: {
+    findFirst: vi.fn(),
+    update: vi.fn(),
+    create: vi.fn(),
+    findMany: vi.fn(),
+  },
   cart: { findUnique: vi.fn() },
+  productVariant: { findMany: vi.fn() },
 };
 
 describe("cart services", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-  });
-
-  describe("findCartService", () => {
-    it("should return correct cart on success", async () => {
-      vi.mocked(prisma.cart.findFirst).mockResolvedValue(mockCart);
-
-      const res = await findCartService(mockCart.userId);
-
-      expect(res).toBe(mockCart);
-    });
-  });
-
-  describe("createCartService", () => {
-    it("should create new cart on success", async () => {
-      vi.mocked(prisma.cart.create).mockResolvedValue(mockCart);
-
-      const res = await createCartService(mockCart.userId);
-
-      expect(res).toBe(mockCart);
-    });
-  });
-
-  describe("findItemInCart", () => {
-    it("should return correct item on success", async () => {
-      const item = mockCartItems[0];
-
-      vi.mocked(prisma.$transaction).mockImplementation(mockTx);
-
-      vi.mocked(mockTx.cartItem.findFirst).mockResolvedValue(item);
-
-      const res = await findItemInCart(
-        mockTx as any,
-        item!.productVariantId,
-        item!.cartId,
-      );
-
-      expect(res).toEqual(mockCartItems[0]);
-    });
   });
 
   describe("addToCartService", () => {
@@ -103,7 +70,7 @@ describe("cart services", () => {
         );
       } catch (error: any) {
         expect(error).instanceOf(NotFoundError);
-        expect(error.message).toBe("User is not found!");
+        expect(error.message).toBe(AUTH_MESSAGES.UNAUTHORIZED);
       }
     });
 
@@ -230,6 +197,94 @@ describe("cart services", () => {
       );
 
       expect(res).toBe(resCart);
+    });
+  });
+
+  describe("syncCartService", () => {
+    beforeEach(() => {
+      vi.clearAllMocks();
+
+      vi.mocked(prisma.$transaction).mockImplementation(async (cb: any) => {
+        return cb(mockTx);
+      });
+    });
+
+    it("should create new cart when cart does not exist", async () => {
+      vi.mocked(prisma.cart.findFirst).mockResolvedValue(null);
+
+      vi.mocked(prisma.cart.create).mockResolvedValue(mockCart);
+
+      vi.mocked(mockTx.cartItem.findMany).mockResolvedValue([]);
+
+      vi.mocked(mockTx.productVariant.findMany).mockResolvedValue(mockVariant);
+
+      vi.mocked(mockTx.cartItem.create).mockResolvedValue({} as any);
+
+      vi.mocked(mockTx.cart.findUnique).mockResolvedValue(mockCart);
+
+      const result = await syncCartService(1, mockCartItemsLocal);
+
+      expect(prisma.cart.create).toHaveBeenCalled();
+      expect(result).toEqual(mockCart);
+    });
+
+    it("should throw when variant is not found", async () => {
+      vi.mocked(prisma.cart.findFirst).mockResolvedValue(mockCart);
+
+      vi.mocked(mockTx.cartItem.findMany).mockResolvedValue([]);
+
+      vi.mocked(mockTx.productVariant.findMany).mockResolvedValue([]);
+
+      await expect(syncCartService(1, mockCartItemsLocal)).rejects.toThrow(
+        new NotFoundError(CART_MESSAGES.VARIANT_NOT_FOUND),
+      );
+    });
+
+    it("should update existing cart item", async () => {
+      vi.mocked(prisma.cart.findFirst).mockResolvedValue(mockCart);
+
+      vi.mocked(mockTx.cartItem.findMany).mockResolvedValue([
+        {
+          id: 10,
+          productVariantId: 1,
+          quantity: 2,
+        },
+      ] as any);
+
+      vi.mocked(mockTx.productVariant.findMany).mockResolvedValue(mockVariant);
+
+      vi.mocked(mockTx.cart.findUnique).mockResolvedValue(mockCart);
+
+      await syncCartService(1, mockCartItemsLocal);
+
+      expect(mockTx.cartItem.update).toHaveBeenCalledWith({
+        where: {
+          id: 10,
+        },
+        data: {
+          quantity: 3,
+        },
+      });
+    });
+
+    it("should create new cart item", async () => {
+      vi.mocked(prisma.cart.findFirst).mockResolvedValue(mockCart);
+
+      vi.mocked(mockTx.cartItem.findMany).mockResolvedValue([]);
+
+      vi.mocked(mockTx.productVariant.findMany).mockResolvedValue(mockVariant);
+
+      vi.mocked(mockTx.cart.findUnique).mockResolvedValue(mockCart);
+
+      await syncCartService(1, mockCartItemsLocal);
+
+      expect(mockTx.cartItem.create).toHaveBeenCalledWith({
+        data: {
+          cartId: mockCart.id,
+          productVariantId: 1,
+          quantity: 1,
+        },
+      });
     });
   });
 });

@@ -25,16 +25,12 @@ describe("findCategoryIdsBySlug", () => {
 
     vi.mocked(prisma.category.findFirst).mockResolvedValue(mockCategory);
 
-    try {
-      await findCategoryIdsBySlug(mockSlug);
-
-      expect.fail(
-        "Expected findCategoryIdsBySlug to throw error, but it succeeded",
-      );
-    } catch (error: any) {
-      expect(error).instanceOf(NotFoundError);
-      expect(error.message).toBe("Category not found");
-    }
+    await expect(findCategoryIdsBySlug(mockSlug)).rejects.toThrow(
+      NotFoundError,
+    );
+    await expect(findCategoryIdsBySlug(mockSlug)).rejects.toThrow(
+      "Category not found",
+    );
   });
 
   it("should return category id and proper children ids", async () => {

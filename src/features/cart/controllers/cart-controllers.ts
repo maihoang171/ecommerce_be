@@ -1,10 +1,10 @@
 import type { Request, Response, NextFunction } from "express";
 import { sendSuccess } from "../../../utils/response-utils";
-import {
-  addToCartService,
-  syncCartService,
-} from "../services/cart-services";
+import { addToCartService, syncCartService } from "../services/cart-services";
 import { BadRequestError } from "../../../errors/custom-errors";
+import { AUTH_MESSAGES } from "../../auth/constants/auth-constants";
+import { PRODUCT_MESSAGES } from "../../product/constant/product-constants";
+import { CART_MESSAGES } from "../constants/cart-constants";
 
 export const addToCartController = async (
   req: Request,
@@ -18,8 +18,12 @@ export const addToCartController = async (
     const numericUserId = Number(userId);
     const numericProductId = Number(productId);
 
-    if (isNaN(numericUserId) || isNaN(numericProductId)) {
-      throw new BadRequestError("User id or product id must be valid number!");
+    if (isNaN(numericUserId)) {
+      throw new BadRequestError(AUTH_MESSAGES.INVALID_USER_ID);
+    }
+
+    if (isNaN(numericProductId)) {
+      throw new BadRequestError(PRODUCT_MESSAGES.INVALID_PRODUCT_ID);
     }
 
     const cart = await addToCartService(
@@ -46,12 +50,12 @@ export const syncCartController = async (
     const numericUserId = Number(userId);
 
     if (isNaN(numericUserId)) {
-      throw new BadRequestError("User id must be valid number!");
+      throw new BadRequestError(AUTH_MESSAGES.INVALID_USER_ID);
     }
 
     const { cartItems } = req.body;
     if (!cartItems || !Array.isArray(cartItems)) {
-      throw new BadRequestError("Invalid cart items format");
+      throw new BadRequestError(CART_MESSAGES.INVALID_CART_ITEMS);
     }
 
     const cart = await syncCartService(numericUserId, cartItems);

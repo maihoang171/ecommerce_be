@@ -1,7 +1,7 @@
 import jwt from "jsonwebtoken";
-import type { Response, NextFunction } from "express-serve-static-core";
+import type { Response } from "express-serve-static-core";
 import { createRefreshTokenService } from "../services/auth-services";
-import { sendError } from "../../../utils/response-utils";
+import { requireJwtSecret } from "./jwt-utils";
 
 export const generateAndSetAccessToken = (user: {
   id: number;
@@ -14,9 +14,9 @@ export const generateAndSetAccessToken = (user: {
     isAdmin: user.isAdmin,
   };
 
-  const jwtSecret = process.env.JWT_SECRET!;
+  const JWT_SECRET = requireJwtSecret()
 
-  return jwt.sign(payload, jwtSecret, {
+  return jwt.sign(payload, JWT_SECRET, {
     expiresIn: "1h",
   });
 };
@@ -29,22 +29,14 @@ export const generateAndSetRefreshToken = async (
     id: user.id,
   };
 
-  const jwtSecret = process.env.JWT_SECRET!;
+  const JWT_SECRET = requireJwtSecret()
 
   const sevenDay = 7 * 24 * 60 * 60 * 1000;
-  const refreshToken = jwt.sign(payload, jwtSecret, {
+  const refreshToken = jwt.sign(payload, JWT_SECRET, {
     expiresIn: "7d",
   });
 
-  try {
-    await createRefreshTokenService(user.id, refreshToken);
-  } catch (error) {
-    return sendError(
-      res,
-      500,
-      "Something went wrong when creating refresh token!",
-    );
-  }
+  await createRefreshTokenService(user.id, refreshToken);
 
   res.cookie("refreshToken", refreshToken, {
     httpOnly: true,

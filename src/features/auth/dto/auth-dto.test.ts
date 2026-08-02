@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { userResponseDto } from "./auth-dto";
+import { userResponseDto } from "../dto/auth-dto";
 
 describe("userResponseDTO", () => {
   it("should strip out sensitive fields and return only the expected fields", () => {

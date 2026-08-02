@@ -3,35 +3,14 @@ import { BadRequestError, NotFoundError } from "../../../errors/custom-errors";
 import { prisma } from "../../../lib/prisma";
 import { findUserByIdService } from "../../auth/services/auth-services";
 import { findProductVariantService } from "../../product/services/product-services";
-
-export const findCartService = async (userId: number) => {
-  return await prisma.cart.findFirst({
-    where: {
-      userId,
-    },
-  });
-};
-
-export const createCartService = async (userId: number) => {
-  return await prisma.cart.create({
-    data: {
-      userId,
-    },
-  });
-};
-
-export const findItemInCart = async (
-  tx: Prisma.TransactionClient,
-  productVariantId: number,
-  cartId: number,
-) => {
-  return await tx.cartItem.findFirst({
-    where: {
-      productVariantId,
-      cartId,
-    },
-  });
-};
+import {
+  findCartService,
+  createCartService,
+  findItemInCart,
+  findCartWithItemsService,
+} from "../utils/cart-utils";
+import { AUTH_MESSAGES } from "../../auth/constants/auth-constants";
+import { CART_MESSAGES } from "../constants/cart-constants";
 
 export const addToCartService = async (
   userId: number,
@@ -41,12 +20,12 @@ export const addToCartService = async (
 ) => {
   const user = await findUserByIdService(userId);
   if (!user) {
-    throw new NotFoundError("User is not found!");
+    throw new NotFoundError(AUTH_MESSAGES.UNAUTHORIZED);
   }
 
   const variant = await findProductVariantService(productId, color, size);
   if (variant.stockQuantity === 0) {
-    throw new BadRequestError("Requested quantity exceeds available stock!");
+    throw new BadRequestError(CART_MESSAGES.EXCEEDED_QUANTITY);
   }
 
   let cart = await findCartService(userId);
@@ -59,9 +38,7 @@ export const addToCartService = async (
     const itemInCart = await findItemInCart(tx, variant.id, cart.id);
     if (itemInCart) {
       if (itemInCart.quantity + 1 > variant.stockQuantity) {
-        throw new BadRequestError(
-          "Requested quantity exceeds available stock!",
-        );
+        throw new BadRequestError(CART_MESSAGES.EXCEEDED_QUANTITY);
       }
       await tx.cartItem.update({
         where: {
@@ -81,20 +58,7 @@ export const addToCartService = async (
       });
     }
 
-    return await tx.cart.findUnique({
-      where: { id: cart.id },
-      select: {
-        id: true,
-        userId: true,
-        items: {
-          select: {
-            id: true,
-            quantity: true,
-            productVariant: true,
-          },
-        },
-      },
-    });
+    return findCartWithItemsService(cart.id, tx);
   });
 };
 
@@ -116,18 +80,40 @@ export const syncCartService = async (
   }
 
   return await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
-    for (const newItem of cartItems) {
-      const existingItemVariant = await findProductVariantService(
-        newItem.productId,
-        newItem.color,
-        newItem.size,
-      );
+    const existingItems = await tx.cartItem.findMany({
+      where: {
+        cartId: cart.id,
+      },
+    });
 
-      const existingItem = await findItemInCart(
-        tx,
-        existingItemVariant.id,
-        cart.id,
-      );
+    const cartItemMap = new Map(
+      existingItems.map((item) => [item.productVariantId, item]),
+    );
+
+    const variants = await tx.productVariant.findMany({
+      where: {
+        OR: cartItems.map((item) => ({
+          productId: item.productId,
+          color: item.color,
+          size: item.size,
+        })),
+      },
+    });
+
+    const variantMap = new Map(
+      variants.map((v) => [`${v.productId}-${v.color}-${v.size}`, v]),
+    );
+
+    for (const newItem of cartItems) {
+      const key = `${newItem.productId}-${newItem.color}-${newItem.size}`;
+
+      const variant = variantMap.get(key);
+
+      if (!variant) {
+        throw new NotFoundError(CART_MESSAGES.VARIANT_NOT_FOUND);
+      }
+
+      const existingItem = cartItemMap.get(variant.id);
 
       if (existingItem) {
         await tx.cartItem.update({
@@ -135,33 +121,22 @@ export const syncCartService = async (
             id: existingItem.id,
           },
           data: {
-            quantity: Math.max(newItem.quantity, existingItem.quantity),
+            quantity: newItem.quantity + existingItem.quantity,
           },
         });
       } else {
-        await tx.cartItem.create({
+        const created = await tx.cartItem.create({
           data: {
-            productVariantId: existingItemVariant.id,
+            productVariantId: variant.id,
             quantity: newItem.quantity,
             cartId: cart.id,
           },
         });
+
+        cartItemMap.set(variant.id, created);
       }
     }
 
-    return tx.cart.findUnique({
-      where: { id: cart.id },
-      select: {
-        id: true,
-        userId: true,
-        items: {
-          select: {
-            id: true,
-            quantity: true,
-            productVariant: true,
-          },
-        },
-      },
-    });
+    return findCartWithItemsService(cart.id, tx);
   });
 };

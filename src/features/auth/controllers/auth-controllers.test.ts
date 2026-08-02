@@ -15,7 +15,7 @@ import {
   logoutController,
 } from "../controllers/auth-controllers";
 import { sendAuthSuccess, sendSuccess } from "../../../utils/response-utils";
-import { userResponseDto } from "./auth-dto";
+import { userResponseDto } from "../dto/auth-dto";
 import {
   generateAndSetAccessToken,
   generateAndSetRefreshToken,
@@ -26,6 +26,7 @@ import {
   UnauthorizedError,
 } from "../../../errors/custom-errors";
 import { mockValidUserDataInput, mockUserData } from "../../../tests/mockData";
+import { AUTH_MESSAGES } from "../constants/auth-constants";
 
 vi.mock("../services/auth-services", () => ({
   registerService: vi.fn(),
@@ -35,7 +36,7 @@ vi.mock("../services/auth-services", () => ({
   logoutService: vi.fn(),
 }));
 
-vi.mock("../controllers/user/user-dto", () => ({
+vi.mock("../dto/auth-dto", () => ({
   registerUserSchema: {
     parse: vi.fn(),
   },
@@ -182,25 +183,6 @@ describe("loginController", () => {
     expect(mockNext).toHaveBeenCalledWith(mockServiceError);
   });
 
-  it("should pass error to next() on invalid username or password", async () => {
-    const mockReq = {
-      body: mockValidInput,
-    };
-    const mockRes = {};
-    const mockNext = vi.fn();
-
-    vi.spyOn(baseUserSchema as any, "parse").mockReturnValue(mockValidInput);
-
-    vi.mocked(loginService).mockResolvedValue(null);
-
-    await loginController(mockReq as any, mockRes as any, mockNext);
-
-    expect(mockNext).toHaveBeenCalledWith(expect.any(UnauthorizedError));
-
-    const errArg = mockNext.mock.calls[0]![0];
-    expect(errArg.message).toBe("Invalid username or password");
-  });
-
   it("should generate tokens, set them in cookie, return status code 200 and user data on successfully login", async () => {
     const mockReq = {
       body: mockValidInput,
@@ -254,7 +236,7 @@ describe("getMeController", () => {
     expect(mockNext).toHaveBeenCalledWith(expect.any(UnauthorizedError));
 
     const errArg = mockNext.mock.calls[0]![0];
-    expect(errArg.message).toBe("Unauthorized access. Please login again!");
+    expect(errArg.message).toBe(AUTH_MESSAGES.UNAUTHORIZED);
   });
 
   it("should call next on service error", async () => {
@@ -283,10 +265,10 @@ describe("getMeController", () => {
 
     await getMeController(mockReq as any, mockRes as any, mockNext);
 
-    expect(mockNext).toHaveBeenCalledWith(expect.any(NotFoundError));
+    expect(mockNext).toHaveBeenCalledWith(expect.any(UnauthorizedError));
 
     const errArg = mockNext.mock.calls[0]![0];
-    expect(errArg.message).toBe("User no longer exists. Please login again!");
+    expect(errArg.message).toBe(AUTH_MESSAGES.UNAUTHORIZED);
   });
 
   it("should return status code 200 and user data on successfully", async () => {
@@ -329,25 +311,19 @@ describe("refreshTokenController", () => {
 
     const errArg = mockNext.mock.calls[0]![0];
     expect(errArg.statusCode).toBe(401);
-    expect(errArg.message).toBe(
-      "Refresh token is missing. Please login again!",
-    );
+    expect(errArg.message).toBe(AUTH_MESSAGES.UNAUTHORIZED);
   });
 
   it("should pass error to next() on jwt error", () => {
     mockReq.cookies.refreshToken = "validToken";
 
-    const mockErr = new UnauthorizedError(
-      "Session expired or invalid token. Please login again!",
-    );
-
     vi.mocked(jwt.verify).mockImplementation(() => {
-      throw mockErr;
+      throw new UnauthorizedError(AUTH_MESSAGES.UNAUTHORIZED);
     });
 
     refreshTokenController(mockReq, mockRes, mockNext);
 
-    expect(mockNext).toHaveBeenCalledWith(mockErr);
+    expect(mockNext).toHaveBeenCalledWith(expect.any(UnauthorizedError));
   });
 
   it("should pass error to next() on invalid refresh token or session expired", async () => {
@@ -363,9 +339,7 @@ describe("refreshTokenController", () => {
 
     const errArg = mockNext.mock.calls[0]![0];
     expect(errArg.statusCode).toBe(401);
-    expect(errArg.message).toBe(
-      "Invalid refresh token or session expired. Please login again!",
-    );
+    expect(errArg.message).toBe(AUTH_MESSAGES.UNAUTHORIZED);
   });
 
   it("should pass error to next() on user no longer exists", async () => {
@@ -376,11 +350,11 @@ describe("refreshTokenController", () => {
 
     await refreshTokenController(mockReq, mockRes, mockNext);
 
-    expect(mockNext).toHaveBeenCalledWith(expect.any(NotFoundError));
+    expect(mockNext).toHaveBeenCalledWith(expect.any(UnauthorizedError));
 
     const errArg = mockNext.mock.calls[0]![0];
-    expect(errArg.statusCode).toBe(404);
-    expect(errArg.message).toBe("User no longer exists. Please login again!");
+    expect(errArg.statusCode).toBe(401);
+    expect(errArg.message).toBe(AUTH_MESSAGES.UNAUTHORIZED);
   });
 
   it("should return status code 200 and user data, generate tokens, set them in cookie on successfully", async () => {
@@ -448,7 +422,7 @@ describe("logoutController", () => {
     await logoutController(mockReq, mockRes, mockNext);
 
     expect(consoleSpy).toHaveBeenCalledWith(
-      "Error verifying refresh token during fallback logout:",
+      "Error verifying refresh token during fallback logout!",
       mockJwtError,
     );
   });

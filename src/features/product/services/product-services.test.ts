@@ -7,6 +7,7 @@ import {
   findRelatedProductsService,
 } from "../services/product-services";
 import { NotFoundError } from "../../../errors/custom-errors";
+import { PRODUCT_MESSAGES } from "../constant/product-constants";
 
 vi.mock("../../../lib/prisma", () => ({
   prisma: {
@@ -44,34 +45,28 @@ describe("product service", () => {
     it("should throw error when product is not found!", async () => {
       vi.mocked(prisma.product.findFirst).mockResolvedValue(null);
 
-      try {
-        await findProductVariantService(
-          mockParams.productId,
-          mockParams.color,
-          mockParams.size,
-        );
-      } catch (error: any) {
-        expect(error).instanceOf(NotFoundError);
+      const result = findProductVariantService(
+        mockParams.productId,
+        mockParams.color,
+        mockParams.size,
+      );
 
-        expect(error.message).toBe("Product is not found!");
-      }
+      await expect(result).rejects.toThrow(NotFoundError);
+      await expect(result).rejects.toThrow(PRODUCT_MESSAGES.PRODUCT_NOT_FOUND);
     });
 
     it("should throw error when color is not found or invalid", async () => {
       const product = mockProductList[0];
       vi.mocked(prisma.product.findFirst).mockResolvedValue(product);
 
-      try {
-        await findProductVariantService(
-          mockParams.productId,
-          "invalidColor",
-          "invalidSize",
-        );
-      } catch (error: any) {
-        expect(error).instanceOf(NotFoundError);
+      const result = findProductVariantService(
+        mockParams.productId,
+        "invalidColor",
+        "invalidSize",
+      );
 
-        expect(error.message).toBe("Color and size is not found or invalid!");
-      }
+      await expect(result).rejects.toThrow(NotFoundError);
+      await expect(result).rejects.toThrow(PRODUCT_MESSAGES.VARIANT_NOT_FOUND);
     });
 
     it("should return product variant on success", async () => {
@@ -92,13 +87,10 @@ describe("product service", () => {
     it("should throw error when product is not found", async () => {
       vi.mocked(prisma.product.findFirst).mockResolvedValue(null);
 
-      try {
-        await findRelatedProductsService(mockParams.productId);
-      } catch (error: any) {
-        expect(error).instanceOf(NotFoundError);
+      const result = findRelatedProductsService(mockParams.productId);
 
-        expect(error.message).toBe("Product is not found!");
-      }
+      await expect(result).rejects.toThrow(NotFoundError);
+      await expect(result).rejects.toThrow(PRODUCT_MESSAGES.PRODUCT_NOT_FOUND);
     });
 
     it("should return related product list on success", async () => {
