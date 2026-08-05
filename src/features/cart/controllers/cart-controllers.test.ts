@@ -1,7 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { addToCartController, syncCartController } from "./cart-controllers";
+import {
+  addToCartController,
+  getCartController,
+  syncCartController,
+} from "./cart-controllers";
 import { BadRequestError } from "../../../errors/custom-errors";
-import { addToCartService, syncCartService } from "../services/cart-services";
+import {
+  addToCartService,
+  findCartService,
+  syncCartService,
+} from "../services/cart-services";
 import { mockCart, mockCartItems } from "../../../tests/mockData";
 import { sendSuccess } from "../../../utils/response-utils";
 import { AUTH_MESSAGES } from "../../auth/constants/auth-constants";
@@ -10,6 +18,7 @@ import { PRODUCT_MESSAGES } from "../../product/constant/product-constants";
 vi.mock("../services/cart-services", () => ({
   addToCartService: vi.fn(),
   syncCartService: vi.fn(),
+  findCartService: vi.fn(),
 }));
 
 vi.mock("../../../utils/response-utils", () => ({
@@ -133,6 +142,38 @@ describe("syncCartController", () => {
     vi.mocked(syncCartService).mockResolvedValue(mockCart);
 
     await syncCartController(mockReq, mockRes, mockNext);
+
+    expect(sendSuccess).toHaveBeenCalledWith(mockRes, 200, mockCart);
+  });
+});
+
+describe("getCartController", () => {
+  let mockReq: any;
+  const mockRes = {} as any;
+  const mockNext = vi.fn();
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+
+    mockReq = {
+      user: {
+        id: "1",
+      },
+    };
+  });
+  it("should throw error when user id is not a number", async () => {
+    mockReq.user.id = "abc";
+    await getCartController(mockReq, mockRes, mockNext);
+
+    const err = mockNext.mock.calls[0]![0];
+    expect(mockNext).toHaveBeenCalled();
+    expect(err.message).toBe(AUTH_MESSAGES.INVALID_USER_ID);
+  });
+
+  it("should return status code 200 and cart data on success", async () => {
+    vi.mocked(findCartService).mockResolvedValue(mockCart);
+
+    await getCartController(mockReq, mockRes, mockNext);
 
     expect(sendSuccess).toHaveBeenCalledWith(mockRes, 200, mockCart);
   });

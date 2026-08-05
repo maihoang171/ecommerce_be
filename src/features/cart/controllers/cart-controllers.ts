@@ -1,6 +1,10 @@
 import type { Request, Response, NextFunction } from "express";
 import { sendSuccess } from "../../../utils/response-utils";
-import { addToCartService, syncCartService } from "../services/cart-services";
+import {
+  addToCartService,
+  findCartService,
+  syncCartService,
+} from "../services/cart-services";
 import { BadRequestError } from "../../../errors/custom-errors";
 import { AUTH_MESSAGES } from "../../auth/constants/auth-constants";
 import { PRODUCT_MESSAGES } from "../../product/constant/product-constants";
@@ -61,6 +65,28 @@ export const syncCartController = async (
     const cart = await syncCartService(numericUserId, cartItems);
 
     return sendSuccess(res, 200, cart);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getCartController = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const userId = req.user?.id;
+
+    const numericUserId = Number(userId);
+
+    if (isNaN(numericUserId)) {
+      throw new BadRequestError(AUTH_MESSAGES.INVALID_USER_ID);
+    }
+
+    const cart = await findCartService(numericUserId);
+
+    sendSuccess(res, 200, cart);
   } catch (error) {
     next(error);
   }

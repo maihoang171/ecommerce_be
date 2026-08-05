@@ -1,15 +1,8 @@
 import { beforeEach } from "node:test";
 import { describe, expect, it, vi } from "vitest";
 import { prisma } from "../../../lib/prisma";
-import {
-  mockCart,
-  mockCartItems,
-} from "../../../tests/mockData";
-import {
-  createCartService,
-  findCartService,
-  findItemInCart,
-} from "../utils/cart-utils";
+import { mockCart, mockCartItems } from "../../../tests/mockData";
+import { createCartService, findItemInCart } from "../utils/cart-utils";
 
 vi.mock("../../../lib/prisma", () => ({
   prisma: {
@@ -37,16 +30,6 @@ const mockTx = {
 describe("cart utils", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-  });
-
-  describe("findCartService", () => {
-    it("should return correct cart on success", async () => {
-      vi.mocked(prisma.cart.findFirst).mockResolvedValue(mockCart);
-
-      const res = await findCartService(mockCart.userId);
-
-      expect(res).toBe(mockCart);
-    });
   });
 
   describe("createCartService", () => {
