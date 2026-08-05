@@ -1,16 +1,49 @@
-import { Prisma } from "@prisma/client";
+import { Prisma, type Cart } from "@prisma/client";
 import { BadRequestError, NotFoundError } from "../../../errors/custom-errors";
 import { prisma } from "../../../lib/prisma";
 import { findUserByIdService } from "../../auth/services/auth-services";
 import { findProductVariantService } from "../../product/services/product-services";
 import {
-  findCartService,
   createCartService,
   findItemInCart,
   findCartWithItemsService,
 } from "../utils/cart-utils";
 import { AUTH_MESSAGES } from "../../auth/constants/auth-constants";
 import { CART_MESSAGES } from "../constants/cart-constants";
+
+export const findCartService = async (userId: number) => {
+  return await prisma.cart.findUnique({
+    where: {
+      userId,
+    },
+    select: {
+      id: true,
+      items: {
+        select: {
+          id: true,
+          quantity: true,
+          productVariant: {
+            select: {
+              id: true,
+              color: true,
+              size: true,
+              stockQuantity: true,
+              product: {
+                select: {
+                  id: true,
+                  name: true,
+                  price: true,
+                  discountPrice: true,
+                  images: true,
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+};
 
 export const addToCartService = async (
   userId: number,
@@ -62,7 +95,7 @@ export const addToCartService = async (
   });
 };
 
-interface ICartItem {
+interface ICartItemPayload {
   productId: number;
   quantity: number;
   color: string;
@@ -71,7 +104,7 @@ interface ICartItem {
 
 export const syncCartService = async (
   userId: number,
-  cartItems: ICartItem[],
+  cartItems: ICartItemPayload[],
 ) => {
   let cart = await findCartService(userId);
 
