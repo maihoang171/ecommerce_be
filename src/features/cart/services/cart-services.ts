@@ -50,6 +50,7 @@ export const addToCartService = async (
   productId: number,
   color: string,
   size: string,
+  quantity: number,
 ) => {
   const user = await findUserByIdService(userId);
   if (!user) {
@@ -70,22 +71,23 @@ export const addToCartService = async (
   return await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
     const itemInCart = await findItemInCart(tx, variant.id, cart.id);
     if (itemInCart) {
-      if (itemInCart.quantity + 1 > variant.stockQuantity) {
+      if (itemInCart.quantity + quantity > variant.stockQuantity) {
         throw new BadRequestError(CART_MESSAGES.EXCEEDED_QUANTITY);
       }
+
       await tx.cartItem.update({
         where: {
           id: itemInCart.id,
         },
         data: {
-          quantity: itemInCart.quantity + 1,
+          quantity: itemInCart.quantity + quantity,
         },
       });
     } else {
       await tx.cartItem.create({
         data: {
           productVariantId: variant.id,
-          quantity: 1,
+          quantity,
           cartId: cart.id,
         },
       });

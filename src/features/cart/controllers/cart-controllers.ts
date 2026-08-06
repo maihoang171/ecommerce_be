@@ -17,8 +17,7 @@ export const addToCartController = async (
 ) => {
   try {
     const userId = req.user?.id;
-    const { productId, color, size } = req.body;
-
+    const { productId, color, size, quantity } = req.body;
     const numericUserId = Number(userId);
     const numericProductId = Number(productId);
 
@@ -30,11 +29,16 @@ export const addToCartController = async (
       throw new BadRequestError(PRODUCT_MESSAGES.INVALID_PRODUCT_ID);
     }
 
+    if(quantity <= 0) {
+      throw new BadRequestError(PRODUCT_MESSAGES.INVALID_QUANTITY)
+    }
+
     const cart = await addToCartService(
       numericUserId,
       numericProductId,
       color,
       size,
+      quantity
     );
 
     return sendSuccess(res, 201, cart);
