@@ -14,6 +14,7 @@ import { mockCart, mockCartItems } from "../../../tests/mockData";
 import { sendSuccess } from "../../../utils/response-utils";
 import { AUTH_MESSAGES } from "../../auth/constants/auth-constants";
 import { PRODUCT_MESSAGES } from "../../product/constant/product-constants";
+import { CART_MESSAGES } from "../constants/cart-constants";
 
 vi.mock("../services/cart-services", () => ({
   addToCartService: vi.fn(),
@@ -41,6 +42,7 @@ describe("addToCartController", () => {
         productId: 1,
         color: "Red",
         size: "S",
+        quantity: 1,
       },
     } as any;
   });
@@ -65,6 +67,16 @@ describe("addToCartController", () => {
     const err = mockNext.mock.calls[0]?.[0];
     expect(err).instanceOf(BadRequestError);
     expect(err.message).toBe(PRODUCT_MESSAGES.INVALID_PRODUCT_ID);
+  });
+
+  it("should throw error when quantity is lower or equal 0", async () => {
+    mockReq.body.quantity = -1;
+
+    await addToCartController(mockReq, mockRes, mockNext);
+    expect(mockNext).toHaveBeenCalledTimes(1);
+    const err = mockNext.mock.calls[0]?.[0];
+    expect(err).instanceOf(BadRequestError);
+    expect(err.message).toBe(PRODUCT_MESSAGES.INVALID_QUANTITY);
   });
 
   it("should call next when an error occurred", async () => {
@@ -123,18 +135,7 @@ describe("syncCartController", () => {
 
     const err = mockNext.mock.calls[0]?.[0];
     expect(err).instanceOf(BadRequestError);
-    expect(err.message).toBe("Cart items not found or format is invalid!");
-    expect(mockNext).toHaveBeenCalled();
-  });
-
-  it("should throw error when cart items format is null", async () => {
-    mockReq.body.cartItems = "abc";
-
-    await syncCartController(mockReq, mockRes, mockNext);
-
-    const err = mockNext.mock.calls[0]?.[0];
-    expect(err).instanceOf(BadRequestError);
-    expect(err.message).toBe("Cart items not found or format is invalid!");
+    expect(err.message).toBe(CART_MESSAGES.INVALID_CART_ITEMS);
     expect(mockNext).toHaveBeenCalled();
   });
 

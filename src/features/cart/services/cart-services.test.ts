@@ -71,6 +71,7 @@ describe("cart services", () => {
       productId: mockProductList[0]!.id,
       color: "Red",
       size: "S",
+      quantity: 1
     };
 
     it("should throw error when user is not found", async () => {
@@ -82,6 +83,7 @@ describe("cart services", () => {
           mockParams.productId,
           mockParams.color,
           mockParams.size,
+          mockParams.quantity
         );
       } catch (error: any) {
         expect(error).instanceOf(NotFoundError);
@@ -102,11 +104,12 @@ describe("cart services", () => {
           mockParams.productId,
           mockParams.color,
           mockParams.size,
+          mockParams.quantity
         );
       } catch (error: any) {
         expect(error).instanceOf(BadRequestError);
         expect(error.message).toBe(
-          "Requested quantity exceeds available stock!",
+         CART_MESSAGES.EXCEEDED_QUANTITY,
         );
       }
     });
@@ -134,11 +137,12 @@ describe("cart services", () => {
           mockParams.productId,
           mockParams.color,
           mockParams.size,
+          99
         );
       } catch (error: any) {
         expect(error).instanceOf(BadRequestError);
         expect(error.message).toBe(
-          "Requested quantity exceeds available stock!",
+         CART_MESSAGES.EXCEEDED_QUANTITY
         );
       }
     });
@@ -173,6 +177,7 @@ describe("cart services", () => {
         mockParams.productId,
         mockParams.color,
         mockParams.size,
+        mockParams.quantity
       );
 
       expect(res).toBe(mockCart);
@@ -210,6 +215,7 @@ describe("cart services", () => {
         mockParams.productId,
         mockParams.color,
         mockParams.size,
+        mockParams.quantity
       );
 
       expect(res).toBe(resCart);
