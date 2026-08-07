@@ -8,6 +8,7 @@ import { sendSuccess } from "../../../utils/response-utils";
 import {
   findProductService,
   findRelatedProductsService,
+  searchProductsService,
 } from "../services/product-services";
 import { PRODUCT_MESSAGES } from "../constant/product-constants";
 
@@ -30,6 +31,26 @@ export const findProductController = async (
     const relatedProducts = await findRelatedProductsService(product.id);
 
     sendSuccess(res, 200, { ...product, relatedProducts });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const searchProductsController = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const query = (req.query.q as string | undefined)?.trim() ?? "";
+
+    if (!query) {
+      return sendSuccess(res, 200, []);
+    }
+
+    const products = await searchProductsService(query);
+
+    sendSuccess(res, 200, products);
   } catch (error) {
     next(error);
   }

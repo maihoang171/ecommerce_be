@@ -5,6 +5,7 @@ import {
   getCartController,
 } from "../features/cart/controllers/cart-controllers";
 import { authenticateJwt } from "../middlewares/authenticate-jwt";
+
 const cartRouter = express.Router();
 
 cartRouter.post("", authenticateJwt, addToCartController);
