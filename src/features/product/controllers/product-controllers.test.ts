@@ -1,9 +1,13 @@
 import { describe, it, vi, expect, beforeEach, afterEach } from "vitest";
 import { BadRequestError } from "../../../errors/custom-errors";
-import { findProductController } from "./product-controllers";
+import {
+  findProductController,
+  searchProductsController,
+} from "./product-controllers";
 import {
   findProductService,
   findRelatedProductsService,
+  searchProductsService,
 } from "../services/product-services";
 import { sendSuccess } from "../../../utils/response-utils";
 import { mockProductList } from "../../../tests/mockData";
@@ -11,6 +15,7 @@ import { mockProductList } from "../../../tests/mockData";
 vi.mock("../services/product-services", () => ({
   findProductService: vi.fn(),
   findRelatedProductsService: vi.fn(),
+  searchProductsService: vi.fn(),
 }));
 
 vi.mock("../../../utils/response-utils", () => ({
@@ -68,5 +73,61 @@ describe("findProductController", () => {
       relatedProducts,
     });
     expect(mockNext).not.toHaveBeenCalled();
+  });
+});
+
+describe("searchProductsController", () => {
+  let mockReq: any;
+  const mockRes = {} as any;
+  const mockNext = vi.fn();
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+
+    mockReq = { query: { q: "shirt" } };
+  });
+
+  it("should return empty data array if query is empty", async () => {
+    mockReq.query.q = "";
+
+    await searchProductsController(mockReq, mockRes, mockNext);
+
+    expect(sendSuccess).toHaveBeenCalledWith(mockRes, 200, []);
+  });
+
+  it("should return empty data array if query contains only spaces", async () => {
+    mockReq.query.q = "   ";
+
+    await searchProductsController(mockReq, mockRes, mockNext);
+
+    expect(sendSuccess).toHaveBeenCalledWith(mockRes, 200, []);
+    expect(searchProductsService).not.toHaveBeenCalled();
+  });
+
+  it("should fallback to empty string when query is not a string", async () => {
+    mockReq.query.q = 123;
+
+    await searchProductsController(mockReq, mockRes, mockNext);
+
+    expect(sendSuccess).toHaveBeenCalledWith(mockRes, 200, []);
+    expect(searchProductsService).not.toHaveBeenCalled();
+  });
+
+  it("should return products on success", async () => {
+    vi.mocked(searchProductsService).mockResolvedValue(mockProductList);
+
+    await searchProductsController(mockReq, mockRes, mockNext);
+
+    expect(sendSuccess).toHaveBeenCalledWith(mockRes, 200, mockProductList);
+  });
+
+  it("should call next when an error occurred", async () => {
+    const mockErr = new Error("Something went wrong");
+
+    vi.mocked(searchProductsService).mockRejectedValue(mockErr);
+
+    await searchProductsController(mockReq, mockRes, mockNext);
+
+    expect(mockNext).toHaveBeenCalled();
   });
 });

@@ -54,3 +54,36 @@ export const findRelatedProductsService = async (productId: number) => {
     },
   });
 };
+
+export const searchProductsService = async (query: string) => {
+  return await prisma.product.findMany({
+    where: {
+      isActive: true,
+      OR: [
+        {
+          name: {
+            contains: query,
+            mode: "insensitive",
+          },
+        },
+        {
+          description: {
+            contains: query,
+            mode: "insensitive",
+          },
+        },
+      ],
+    },
+    select: {
+      id: true,
+      name: true,
+      price: true,
+      discountPrice: true,
+      variants: true,
+      images: {
+        where: { isPrimary: true },
+        take: 1,
+      },
+    },
+  });
+};

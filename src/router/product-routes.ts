@@ -1,8 +1,12 @@
-import express from "express"
-import { findProductController } from "../features/product/controllers/product-controllers"
+import express from "express";
+import {
+  findProductController,
+  searchProductsController,
+} from "../features/product/controllers/product-controllers";
 
-const productRouter = express.Router()
+const productRouter = express.Router();
 
-productRouter.get("/:id", findProductController)
+productRouter.get("/search", searchProductsController);
+productRouter.get("/:id", findProductController);
 
-export default productRouter
+export default productRouter;

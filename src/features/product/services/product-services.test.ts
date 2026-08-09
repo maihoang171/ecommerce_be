@@ -5,6 +5,7 @@ import {
   findProductService,
   findProductVariantService,
   findRelatedProductsService,
+  searchProductsService,
 } from "../services/product-services";
 import { NotFoundError } from "../../../errors/custom-errors";
 import { PRODUCT_MESSAGES } from "../constant/product-constants";
@@ -102,6 +103,16 @@ describe("product service", () => {
       const res = await findRelatedProductsService(mockParams.productId);
 
       expect(res).toBe(mockProductList);
+    });
+  });
+
+  describe("searchProductService", () => {
+    it("should return products on success", async () => {
+      vi.mocked(prisma.product.findMany).mockResolvedValue(mockProductList);
+
+      const res = await searchProductsService("mockQuery");
+
+      expect(res).toEqual(mockProductList);
     });
   });
 });
