@@ -42,7 +42,9 @@ export const searchProductsController = async (
   next: NextFunction,
 ) => {
   try {
-    const query = (req.query.q as string | undefined)?.trim() ?? "";
+    const rawQuery = req.query.q
+
+    const query = typeof rawQuery === "string" ? rawQuery.trim() : ""
 
     if (!query) {
       return sendSuccess(res, 200, []);

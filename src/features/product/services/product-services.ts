@@ -56,7 +56,7 @@ export const findRelatedProductsService = async (productId: number) => {
 };
 
 export const searchProductsService = async (query: string) => {
-  return prisma.product.findMany({
+  return await prisma.product.findMany({
     where: {
       isActive: true,
       OR: [
