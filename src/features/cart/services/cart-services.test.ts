@@ -11,6 +11,7 @@ import {
 } from "../../../tests/mockData";
 import {
   addToCartService,
+  deleteCartItemService,
   findCartService,
   syncCartService,
 } from "../services/cart-services";
@@ -37,6 +38,21 @@ vi.mock("../../auth/services/auth-services", () => ({
 
 vi.mock("../../product/services/product-services", () => ({
   findProductVariantService: vi.fn(),
+}));
+
+vi.mock("../../../lib/prisma", () => ({
+  prisma: {
+    $transaction: vi.fn(),
+    cart: {
+      findFirst: vi.fn(),
+      create: vi.fn(),
+      findUnique: vi.fn(),
+    },
+    cartItem: {
+      delete: vi.fn(),
+      deleteMany: vi.fn(),
+    },
+  },
 }));
 
 const mockTx = {
@@ -71,7 +87,7 @@ describe("cart services", () => {
       productId: mockProductList[0]!.id,
       color: "Red",
       size: "S",
-      quantity: 1
+      quantity: 1,
     };
 
     it("should throw error when user is not found", async () => {
@@ -83,7 +99,7 @@ describe("cart services", () => {
           mockParams.productId,
           mockParams.color,
           mockParams.size,
-          mockParams.quantity
+          mockParams.quantity,
         );
       } catch (error: any) {
         expect(error).instanceOf(NotFoundError);
@@ -104,13 +120,11 @@ describe("cart services", () => {
           mockParams.productId,
           mockParams.color,
           mockParams.size,
-          mockParams.quantity
+          mockParams.quantity,
         );
       } catch (error: any) {
         expect(error).instanceOf(BadRequestError);
-        expect(error.message).toBe(
-         CART_MESSAGES.EXCEEDED_QUANTITY,
-        );
+        expect(error.message).toBe(CART_MESSAGES.EXCEEDED_QUANTITY);
       }
     });
 
@@ -137,13 +151,11 @@ describe("cart services", () => {
           mockParams.productId,
           mockParams.color,
           mockParams.size,
-          99
+          99,
         );
       } catch (error: any) {
         expect(error).instanceOf(BadRequestError);
-        expect(error.message).toBe(
-         CART_MESSAGES.EXCEEDED_QUANTITY
-        );
+        expect(error.message).toBe(CART_MESSAGES.EXCEEDED_QUANTITY);
       }
     });
 
@@ -177,7 +189,7 @@ describe("cart services", () => {
         mockParams.productId,
         mockParams.color,
         mockParams.size,
-        mockParams.quantity
+        mockParams.quantity,
       );
 
       expect(res).toBe(mockCart);
@@ -215,7 +227,7 @@ describe("cart services", () => {
         mockParams.productId,
         mockParams.color,
         mockParams.size,
-        mockParams.quantity
+        mockParams.quantity,
       );
 
       expect(res).toBe(resCart);
@@ -307,6 +319,23 @@ describe("cart services", () => {
           quantity: 1,
         },
       });
+    });
+  });
+
+  describe("deleteCartItemService", () => {
+    it("should delete item on success", async () => {
+      const deletedItem = mockCartItems[0];
+      vi.mocked(prisma.cartItem.delete).mockResolvedValue(deletedItem);
+
+      const mockId = 2;
+      const result = await deleteCartItemService(mockId);
+      expect(prisma.cartItem.delete).toHaveBeenCalledWith({
+        where: {
+          id: mockId,
+        },
+      });
+
+      expect(result).toEqual(deletedItem);
     });
   });
 });

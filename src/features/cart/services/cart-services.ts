@@ -1,4 +1,4 @@
-import { Prisma, type Cart } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { BadRequestError, NotFoundError } from "../../../errors/custom-errors";
 import { prisma } from "../../../lib/prisma";
 import { findUserByIdService } from "../../auth/services/auth-services";
@@ -173,5 +173,13 @@ export const syncCartService = async (
     }
 
     return findCartWithItemsService(cart.id, tx);
+  });
+};
+
+export const deleteCartItemService = async (cartItemId: number) => {
+  return await prisma.cartItem.delete({
+    where: {
+      id: cartItemId,
+    },
   });
 };
