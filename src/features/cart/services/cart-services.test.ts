@@ -323,6 +323,10 @@ describe("cart services", () => {
   });
 
   describe("deleteCartItemService", () => {
+    beforeEach(() => {
+      vi.clearAllMocks();
+    });
+
     it("should delete item on success", async () => {
       const deletedItem = mockCartItems[0];
       vi.mocked(prisma.cartItem.delete).mockResolvedValue(deletedItem);
