@@ -4,6 +4,7 @@ import {
   addToCartService,
   findCartService,
   syncCartService,
+  deleteCartItemService,
 } from "../services/cart-services";
 import { BadRequestError } from "../../../errors/custom-errors";
 import { AUTH_MESSAGES } from "../../auth/constants/auth-constants";
@@ -29,8 +30,8 @@ export const addToCartController = async (
       throw new BadRequestError(PRODUCT_MESSAGES.INVALID_PRODUCT_ID);
     }
 
-    if(quantity <= 0) {
-      throw new BadRequestError(PRODUCT_MESSAGES.INVALID_QUANTITY)
+    if (quantity <= 0) {
+      throw new BadRequestError(PRODUCT_MESSAGES.INVALID_QUANTITY);
     }
 
     const cart = await addToCartService(
@@ -38,7 +39,7 @@ export const addToCartController = async (
       numericProductId,
       color,
       size,
-      quantity
+      quantity,
     );
 
     return sendSuccess(res, 201, cart);
@@ -91,6 +92,28 @@ export const getCartController = async (
     const cart = await findCartService(numericUserId);
 
     sendSuccess(res, 200, cart);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const deleteCartItemController = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const { cartItemId } = req.params;
+
+    const numericCartItemId = Number(cartItemId);
+
+    if (isNaN(numericCartItemId)) {
+      throw new BadRequestError(CART_MESSAGES.INVALID_CART_ITEM_ID);
+    }
+
+    await deleteCartItemService(numericCartItemId);
+
+    sendSuccess(res, 200, null, CART_MESSAGES.SUCCESS_DELETE_CART_ITEM);
   } catch (error) {
     next(error);
   }

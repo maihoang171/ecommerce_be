@@ -1,12 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   addToCartController,
+  deleteCartItemController,
   getCartController,
   syncCartController,
 } from "./cart-controllers";
 import { BadRequestError } from "../../../errors/custom-errors";
 import {
   addToCartService,
+  deleteCartItemService,
   findCartService,
   syncCartService,
 } from "../services/cart-services";
@@ -20,6 +22,7 @@ vi.mock("../services/cart-services", () => ({
   addToCartService: vi.fn(),
   syncCartService: vi.fn(),
   findCartService: vi.fn(),
+  deleteCartItemService: vi.fn(),
 }));
 
 vi.mock("../../../utils/response-utils", () => ({
@@ -177,5 +180,45 @@ describe("getCartController", () => {
     await getCartController(mockReq, mockRes, mockNext);
 
     expect(sendSuccess).toHaveBeenCalledWith(mockRes, 200, mockCart);
+  });
+});
+
+describe("deleteCartController", () => {
+  let mockReq: any;
+  const mockRes = {} as any;
+  const mockNext = vi.fn();
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+
+    mockReq = {
+      params: {
+        cartItemId: 1,
+      },
+    };
+  });
+
+  it("should throw error when cart item id is not a number", () => {
+    mockReq.params.cartItemId = "abc";
+
+    deleteCartItemController(mockReq, mockRes, mockNext);
+
+    const err = mockNext.mock.calls[0]![0];
+
+    expect(mockNext).toHaveBeenCalled();
+    expect(err.message).toBe(CART_MESSAGES.INVALID_CART_ITEM_ID);
+  });
+
+  it("should return status code 200 and message on success", async () => {
+    vi.mocked(deleteCartItemService).mockResolvedValue(mockCartItems[0]);
+
+    await deleteCartItemController(mockReq, mockRes, mockNext);
+
+    expect(sendSuccess).toHaveBeenCalledWith(
+      mockRes,
+      200,
+      null,
+      CART_MESSAGES.SUCCESS_DELETE_CART_ITEM,
+    );
   });
 });
