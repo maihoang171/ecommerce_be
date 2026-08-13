@@ -4,18 +4,17 @@ import {
   deleteCartItemController,
   getCartController,
   syncCartController,
+  updateCartItemQuantityController,
 } from "./cart-controllers";
-import { BadRequestError } from "../../../errors/custom-errors";
 import {
   addToCartService,
   deleteCartItemService,
   findCartService,
   syncCartService,
+  updateCartItemQuantityService,
 } from "../services/cart-services";
-import { mockCart, mockCartItems } from "../../../tests/mockData";
+import { mockCart, mockCartItems, mockUserData } from "../../../tests/mockData";
 import { sendSuccess } from "../../../utils/response-utils";
-import { AUTH_MESSAGES } from "../../auth/constants/auth-constants";
-import { PRODUCT_MESSAGES } from "../../product/constant/product-constants";
 import { CART_MESSAGES } from "../constants/cart-constants";
 
 vi.mock("../services/cart-services", () => ({
@@ -23,6 +22,7 @@ vi.mock("../services/cart-services", () => ({
   syncCartService: vi.fn(),
   findCartService: vi.fn(),
   deleteCartItemService: vi.fn(),
+  updateCartItemQuantityService: vi.fn(),
 }));
 
 vi.mock("../../../utils/response-utils", () => ({
@@ -50,38 +50,6 @@ describe("addToCartController", () => {
     } as any;
   });
 
-  it("should throw error when user id is not a number", async () => {
-    mockReq.user.id = "abc";
-
-    await addToCartController(mockReq, mockRes, mockNext);
-
-    expect(mockNext).toHaveBeenCalledTimes(1);
-    const err = mockNext.mock.calls[0]?.[0];
-    expect(err).instanceOf(BadRequestError);
-    expect(err.message).toBe(AUTH_MESSAGES.INVALID_USER_ID);
-  });
-
-  it("should throw error when product id is not a number", async () => {
-    mockReq.body.productId = "abc";
-
-    await addToCartController(mockReq, mockRes, mockNext);
-
-    expect(mockNext).toHaveBeenCalledTimes(1);
-    const err = mockNext.mock.calls[0]?.[0];
-    expect(err).instanceOf(BadRequestError);
-    expect(err.message).toBe(PRODUCT_MESSAGES.INVALID_PRODUCT_ID);
-  });
-
-  it("should throw error when quantity is lower or equal 0", async () => {
-    mockReq.body.quantity = -1;
-
-    await addToCartController(mockReq, mockRes, mockNext);
-    expect(mockNext).toHaveBeenCalledTimes(1);
-    const err = mockNext.mock.calls[0]?.[0];
-    expect(err).instanceOf(BadRequestError);
-    expect(err.message).toBe(PRODUCT_MESSAGES.INVALID_QUANTITY);
-  });
-
   it("should call next when an error occurred", async () => {
     const mockErr = new Error("Something went wrong");
 
@@ -95,10 +63,14 @@ describe("addToCartController", () => {
   });
 
   it("should return status code 201 and cart on success", async () => {
-    vi.mocked(addToCartService).mockResolvedValue(mockCart);
+    vi.mocked(addToCartService).mockResolvedValue(undefined);
     await addToCartController(mockReq, mockRes, mockNext);
 
-    expect(sendSuccess).toHaveBeenCalledWith(mockRes, 201, mockCart);
+    expect(sendSuccess).toHaveBeenCalledWith({
+      res: mockRes,
+      statusCode: 201,
+      message: CART_MESSAGES.SUCCESS_ADD_ITEM_TO_CART,
+    });
   });
 });
 
@@ -120,34 +92,29 @@ describe("syncCartController", () => {
     };
   });
 
-  it("should throw error when user id is not a number", async () => {
-    mockReq.user.id = "abc";
-
-    await syncCartController(mockReq, mockRes, mockNext);
-
-    const err = mockNext.mock.calls[0]?.[0];
-    expect(err).instanceOf(BadRequestError);
-    expect(err.message).toBe(AUTH_MESSAGES.INVALID_USER_ID);
-    expect(mockNext).toHaveBeenCalled();
-  });
-
-  it("should throw error when cart items format is null", async () => {
-    mockReq.body.cartItems = null;
-
-    await syncCartController(mockReq, mockRes, mockNext);
-
-    const err = mockNext.mock.calls[0]?.[0];
-    expect(err).instanceOf(BadRequestError);
-    expect(err.message).toBe(CART_MESSAGES.INVALID_CART_ITEMS);
-    expect(mockNext).toHaveBeenCalled();
-  });
-
   it("should return cart and status code 200 on success", async () => {
-    vi.mocked(syncCartService).mockResolvedValue(mockCart);
+    vi.mocked(syncCartService).mockResolvedValue(undefined);
 
     await syncCartController(mockReq, mockRes, mockNext);
 
-    expect(sendSuccess).toHaveBeenCalledWith(mockRes, 200, mockCart);
+    expect(syncCartService).toHaveBeenCalledWith(1, mockReq.body.cartItems);
+    expect(syncCartService).toHaveBeenCalledTimes(1);
+    expect(sendSuccess).toHaveBeenCalledWith(
+      {res: mockRes,
+      message: CART_MESSAGES.SUCCESS_SYNC_CART,}
+    );
+  });
+
+  it("should call next when an error occurred", async () => {
+    const mockErr = new Error("Something went wrong");
+
+    vi.mocked(syncCartService).mockRejectedValue(mockErr);
+
+    await syncCartController(mockReq, mockRes, mockNext);
+
+    const err = mockNext.mock.calls[0]?.[0];
+    expect(err.message).toBe("Something went wrong");
+    expect(mockNext).toHaveBeenCalled;
   });
 });
 
@@ -165,13 +132,17 @@ describe("getCartController", () => {
       },
     };
   });
-  it("should throw error when user id is not a number", async () => {
-    mockReq.user.id = "abc";
+
+  it("should call next when an error occurred", async () => {
+    const mockErr = new Error("Something went wrong");
+
+    vi.mocked(findCartService).mockRejectedValue(mockErr);
+
     await getCartController(mockReq, mockRes, mockNext);
 
-    const err = mockNext.mock.calls[0]![0];
-    expect(mockNext).toHaveBeenCalled();
-    expect(err.message).toBe(AUTH_MESSAGES.INVALID_USER_ID);
+    const err = mockNext.mock.calls[0]?.[0];
+    expect(err.message).toBe("Something went wrong");
+    expect(mockNext).toHaveBeenCalled;
   });
 
   it("should return status code 200 and cart data on success", async () => {
@@ -179,7 +150,11 @@ describe("getCartController", () => {
 
     await getCartController(mockReq, mockRes, mockNext);
 
-    expect(sendSuccess).toHaveBeenCalledWith(mockRes, 200, mockCart);
+    expect(sendSuccess).toHaveBeenCalledWith(
+      {res: mockRes,
+      data: mockCart,
+      message: CART_MESSAGES.SUCCESS_GET_CART,}
+    );
   });
 });
 
@@ -195,30 +170,83 @@ describe("deleteCartController", () => {
       params: {
         cartItemId: 1,
       },
+      user: {
+        id: mockUserData.id,
+      },
     };
   });
 
-  it("should throw error when cart item id is not a number", () => {
-    mockReq.params.cartItemId = "abc";
+  it("should call next when an error occurred", async () => {
+    const mockErr = new Error("Something went wrong");
 
-    deleteCartItemController(mockReq, mockRes, mockNext);
+    vi.mocked(deleteCartItemService).mockRejectedValue(mockErr);
 
-    const err = mockNext.mock.calls[0]![0];
+    await deleteCartItemController(mockReq, mockRes, mockNext);
 
-    expect(mockNext).toHaveBeenCalled();
-    expect(err.message).toBe(CART_MESSAGES.INVALID_CART_ITEM_ID);
+    const err = mockNext.mock.calls[0]?.[0];
+    expect(err.message).toBe("Something went wrong");
+    expect(mockNext).toHaveBeenCalled;
   });
 
   it("should return status code 200 and message on success", async () => {
-    vi.mocked(deleteCartItemService).mockResolvedValue(mockCartItems[0]);
+    vi.mocked(deleteCartItemService).mockResolvedValue();
 
     await deleteCartItemController(mockReq, mockRes, mockNext);
 
     expect(sendSuccess).toHaveBeenCalledWith(
-      mockRes,
-      200,
-      null,
-      CART_MESSAGES.SUCCESS_DELETE_CART_ITEM,
+     {res: mockRes,
+      message: CART_MESSAGES.SUCCESS_DELETE_CART_ITEM,}
+    );
+  });
+});
+
+describe("updateCartItemQuantityController", () => {
+  let mockReq: any;
+  const mockRes = {} as any;
+  const mockNext = vi.fn();
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+
+    mockReq = {
+      params: {
+        cartItemId: "1",
+      },
+      body: {
+        quantity: 5,
+      },
+      user: {
+        id: mockUserData.id,
+      },
+    };
+  });
+
+  it("should call next when an error occurred", async () => {
+    const mockErr = new Error("Something went wrong");
+
+    vi.mocked(updateCartItemQuantityService).mockRejectedValue(mockErr);
+
+    await updateCartItemQuantityController(mockReq, mockRes, mockNext);
+
+    const err = mockNext.mock.calls[0]?.[0];
+    expect(err.message).toBe("Something went wrong");
+    expect(mockNext).toHaveBeenCalledWith(mockErr);
+  });
+
+  it("should return status code 200 and message on success", async () => {
+    vi.mocked(updateCartItemQuantityService).mockResolvedValue();
+
+    await updateCartItemQuantityController(mockReq, mockRes, mockNext);
+
+    expect(updateCartItemQuantityService).toHaveBeenCalledWith(
+      mockUserData.id,
+      1,
+      5,
+    );
+
+    expect(sendSuccess).toHaveBeenCalledWith(
+     { res: mockRes,
+      message: CART_MESSAGES.SUCCESS_UPDATE_CART_ITEM_QUANTITY,}
     );
   });
 });

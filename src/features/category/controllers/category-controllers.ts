@@ -9,6 +9,7 @@ import {
 } from "../services/category-services";
 import { sendSuccess } from "../../../utils/response-utils";
 import { BadRequestError } from "../../../errors/custom-errors";
+import { CATEGORY_MESSAGE } from "../constant/category";
 
 export const findCategoryListController = async (
   req: Request,
@@ -18,7 +19,11 @@ export const findCategoryListController = async (
   try {
     const parentCategories = await findCategoryListService();
 
-    sendSuccess(res, 200, parentCategories);
+    sendSuccess({
+      res,
+      data: parentCategories,
+      message: CATEGORY_MESSAGE.SUCCESS_GET_CATEGORY_LIST,
+    });
   } catch (error) {
     next(error);
   }
@@ -33,16 +38,20 @@ export const findProductListByCategorySlugController = async (
     const { parentSlug, childSlug } = req.params;
 
     const targetSlug = childSlug || parentSlug;
-    
+
     if (!targetSlug) {
-      throw new BadRequestError("Missing category slug!");
+      throw new BadRequestError("Missing category slug.");
     }
 
     const productList = await findProductListByCategorySlugService(
       targetSlug as string,
     );
-    console.log(productList)
-    sendSuccess(res, 200, productList);
+    
+    sendSuccess({
+      res,
+      data: productList,
+      message: CATEGORY_MESSAGE.SUCCESS_GET_CATEGORY_LIST,
+    });
   } catch (error) {
     next(error);
   }

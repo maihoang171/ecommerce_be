@@ -5,10 +5,8 @@ import {
   findCartService,
   syncCartService,
   deleteCartItemService,
+  updateCartItemQuantityService,
 } from "../services/cart-services";
-import { BadRequestError } from "../../../errors/custom-errors";
-import { AUTH_MESSAGES } from "../../auth/constants/auth-constants";
-import { PRODUCT_MESSAGES } from "../../product/constant/product-constants";
 import { CART_MESSAGES } from "../constants/cart-constants";
 
 export const addToCartController = async (
@@ -17,32 +15,17 @@ export const addToCartController = async (
   next: NextFunction,
 ) => {
   try {
-    const userId = req.user?.id;
+    const userId = req.user!.id;
+
     const { productId, color, size, quantity } = req.body;
-    const numericUserId = Number(userId);
-    const numericProductId = Number(productId);
 
-    if (isNaN(numericUserId)) {
-      throw new BadRequestError(AUTH_MESSAGES.INVALID_USER_ID);
-    }
+    await addToCartService(userId, productId, color, size, quantity);
 
-    if (isNaN(numericProductId)) {
-      throw new BadRequestError(PRODUCT_MESSAGES.INVALID_PRODUCT_ID);
-    }
-
-    if (quantity <= 0) {
-      throw new BadRequestError(PRODUCT_MESSAGES.INVALID_QUANTITY);
-    }
-
-    const cart = await addToCartService(
-      numericUserId,
-      numericProductId,
-      color,
-      size,
-      quantity,
-    );
-
-    return sendSuccess(res, 201, cart);
+    return sendSuccess({
+      res,
+      statusCode: 201,
+      message: CART_MESSAGES.SUCCESS_ADD_ITEM_TO_CART,
+    });
   } catch (error) {
     next(error);
   }
@@ -54,22 +37,13 @@ export const syncCartController = async (
   next: NextFunction,
 ) => {
   try {
-    const userId = req.user?.id;
-
-    const numericUserId = Number(userId);
-
-    if (isNaN(numericUserId)) {
-      throw new BadRequestError(AUTH_MESSAGES.INVALID_USER_ID);
-    }
+    const userId = req.user!.id;
 
     const { cartItems } = req.body;
-    if (!cartItems || !Array.isArray(cartItems)) {
-      throw new BadRequestError(CART_MESSAGES.INVALID_CART_ITEMS);
-    }
 
-    const cart = await syncCartService(numericUserId, cartItems);
+    await syncCartService(userId, cartItems);
 
-    return sendSuccess(res, 200, cart);
+    return sendSuccess({ res, message: CART_MESSAGES.SUCCESS_SYNC_CART });
   } catch (error) {
     next(error);
   }
@@ -81,17 +55,15 @@ export const getCartController = async (
   next: NextFunction,
 ) => {
   try {
-    const userId = req.user?.id;
+    const userId = req.user!.id;
 
-    const numericUserId = Number(userId);
+    const cart = await findCartService(userId);
 
-    if (isNaN(numericUserId)) {
-      throw new BadRequestError(AUTH_MESSAGES.INVALID_USER_ID);
-    }
-
-    const cart = await findCartService(numericUserId);
-
-    sendSuccess(res, 200, cart);
+    sendSuccess({
+      res,
+      data: cart,
+      message: CART_MESSAGES.SUCCESS_GET_CART,
+    });
   } catch (error) {
     next(error);
   }
@@ -103,17 +75,36 @@ export const deleteCartItemController = async (
   next: NextFunction,
 ) => {
   try {
-    const { cartItemId } = req.params;
+    const userId = req.user!.id;
+    const cartItemId = Number(req.params.cartItemId);
 
-    const numericCartItemId = Number(cartItemId);
+    await deleteCartItemService(cartItemId, userId);
 
-    if (isNaN(numericCartItemId)) {
-      throw new BadRequestError(CART_MESSAGES.INVALID_CART_ITEM_ID);
-    }
+    sendSuccess({
+      res,
+      message: CART_MESSAGES.SUCCESS_DELETE_CART_ITEM,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
 
-    await deleteCartItemService(numericCartItemId);
+export const updateCartItemQuantityController = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const cartItemId = Number(req.params.cartItemId);
+    const { quantity } = req.body;
+    const userId = req.user!.id;
 
-    sendSuccess(res, 200, null, CART_MESSAGES.SUCCESS_DELETE_CART_ITEM);
+    await updateCartItemQuantityService(userId, cartItemId, quantity);
+
+    sendSuccess({
+      res,
+      message: CART_MESSAGES.SUCCESS_UPDATE_CART_ITEM_QUANTITY,
+    });
   } catch (error) {
     next(error);
   }

@@ -1,5 +1,7 @@
 import type { Cart, CartItem, Prisma } from "@prisma/client";
 import { prisma } from "../../../lib/prisma";
+import { NotFoundError } from "../../../errors/custom-errors";
+import { CART_MESSAGES } from "../constants/cart-constants";
 
 export const createCartService = async (userId: number): Promise<Cart> => {
   return await prisma.cart.create({
@@ -22,22 +24,23 @@ export const findItemInCart = async (
   });
 };
 
-export const findCartWithItemsService = async (
-  cartId: number,
-  tx: Prisma.TransactionClient,
+export const findCartItemWithOwnerCheck = async (
+  cartItemId: number,
+  userId: number,
 ) => {
-  return await tx.cart.findUnique({
-    where: { id: cartId },
-    select: {
-      id: true,
-      userId: true,
-      items: {
-        select: {
-          id: true,
-          quantity: true,
-          productVariant: true,
-        },
-      },
+  const cartItem = await prisma.cartItem.findFirst({
+    where: {
+      id: cartItemId,
+      cart: { userId },
+    },
+    include: {
+      productVariant: true,
     },
   });
+
+  if (!cartItem) {
+    throw new NotFoundError(CART_MESSAGES.ITEM_NOT_FOUND);
+  }
+
+  return cartItem;
 };

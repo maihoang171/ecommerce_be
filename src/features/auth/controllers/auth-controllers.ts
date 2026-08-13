@@ -18,10 +18,7 @@ import {
   generateAndSetRefreshToken,
 } from "../utils/token-utils";
 import jwt from "jsonwebtoken";
-import {
-  NotFoundError,
-  UnauthorizedError,
-} from "../../../errors/custom-errors";
+import { UnauthorizedError } from "../../../errors/custom-errors";
 import { AUTH_MESSAGES } from "../constants/auth-constants";
 
 export const registerController = async (
@@ -33,7 +30,12 @@ export const registerController = async (
     const validatedData = baseUserSchema.parse(req.body);
     const newUser = await registerService(validatedData);
 
-    sendSuccess(res, 201, userResponseDto(newUser));
+    sendSuccess({
+      res,
+      statusCode: 201,
+      data: userResponseDto(newUser),
+      message: AUTH_MESSAGES.SUCCESS_REGISTER,
+    });
   } catch (error) {
     next(error);
   }
@@ -75,7 +77,11 @@ export const getMeController = async (
       throw new UnauthorizedError(AUTH_MESSAGES.UNAUTHORIZED);
     }
 
-    sendSuccess(res, 200, userResponseDto(userFromDB));
+    sendSuccess({
+      res,
+      data: userResponseDto(userFromDB),
+      message: AUTH_MESSAGES.SUCCESS_GET_ME,
+    });
   } catch (error) {
     next(error);
   }
@@ -142,7 +148,7 @@ export const logoutController = async (
         userId = decoded.id;
       } catch (error) {
         console.error(
-          "Error verifying refresh token during fallback logout!",
+          "Error verifying refresh token during fallback logout.",
           error,
         );
       }
@@ -157,10 +163,9 @@ export const logoutController = async (
       secure: process.env.NODE_ENV === "production",
       sameSite: "strict",
       path: "/api/v1/auth/refresh-token",
-      
     });
 
-    sendSuccess(res, 200, null, AUTH_MESSAGES.LOGOUT_SUCCESS);
+    sendSuccess({ res, message: AUTH_MESSAGES.LOGOUT_SUCCESS });
   } catch (error) {
     next(error);
   }

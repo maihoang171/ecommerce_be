@@ -1,4 +1,4 @@
-import { describe, it, vi, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, vi, expect, beforeEach } from "vitest";
 import { baseUserSchema } from "../schemas/auth-schema";
 import {
   registerService,
@@ -21,10 +21,7 @@ import {
   generateAndSetRefreshToken,
 } from "../utils/token-utils";
 import jwt from "jsonwebtoken";
-import {
-  NotFoundError,
-  UnauthorizedError,
-} from "../../../errors/custom-errors";
+import { UnauthorizedError } from "../../../errors/custom-errors";
 import { mockValidUserDataInput, mockUserData } from "../../../tests/mockData";
 import { AUTH_MESSAGES } from "../constants/auth-constants";
 
@@ -91,11 +88,12 @@ describe("registerController", () => {
     expect(baseUserSchema.parse).toHaveBeenCalledWith(mockValidUserDataInput);
     expect(registerService).toHaveBeenCalledWith(mockValidUserDataInput);
 
-    expect(sendSuccess).toHaveBeenCalledWith(
-      mockRes,
-      201,
-      userResponseDto(mockNewUser),
-    );
+    expect(sendSuccess).toHaveBeenCalledWith({
+      res: mockRes,
+      statusCode: 201,
+      data: userResponseDto(mockNewUser),
+      message: AUTH_MESSAGES.SUCCESS_REGISTER,
+    });
   });
 
   it("should call next on zod validation error", async () => {
@@ -285,11 +283,11 @@ describe("getMeController", () => {
     vi.mocked(findUserByIdService).mockResolvedValue(mockUserResponse);
     await getMeController(mockReq as any, mockRes as any, mockNext);
 
-    expect(sendSuccess).toHaveBeenCalledWith(
-      mockRes,
-      200,
-      userResponseDto(mockUserResponse),
-    );
+    expect(sendSuccess).toHaveBeenCalledWith({
+      res: mockRes,
+      data: userResponseDto(mockUserResponse),
+      message: AUTH_MESSAGES.SUCCESS_GET_ME,
+    });
   });
 });
 
@@ -422,7 +420,7 @@ describe("logoutController", () => {
     await logoutController(mockReq, mockRes, mockNext);
 
     expect(consoleSpy).toHaveBeenCalledWith(
-      "Error verifying refresh token during fallback logout!",
+      "Error verifying refresh token during fallback logout.",
       mockJwtError,
     );
   });
@@ -454,12 +452,10 @@ describe("logoutController", () => {
 
     expect(logoutService).toHaveBeenCalledWith(mockReq.user.id);
 
-    expect(sendSuccess).toHaveBeenCalledWith(
-      mockRes,
-      200,
-      null,
-      "Logged out successfully",
-    );
+    expect(sendSuccess).toHaveBeenCalledWith({
+      res: mockRes,
+      message: AUTH_MESSAGES.LOGOUT_SUCCESS,
+    });
   });
 
   it("should call next on service error", async () => {

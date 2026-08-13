@@ -1,8 +1,9 @@
 export const CART_MESSAGES = {
-  INVALID_CART_ITEMS: "Cart items not found or format is invalid!",
-  EXCEEDED_QUANTITY: "Requested quantity exceeds available stock!",
-  VARIANT_NOT_FOUND: "Variant not found!",
-  INVALID_QUANTITY: "Requested quantity is invalid!",
-  INVALID_CART_ITEM_ID: "Cart item id must be valid number!",
-  SUCCESS_DELETE_CART_ITEM: "Cart item deleted successfully!",
+  EXCEEDED_QUANTITY: "Requested quantity exceeds available stock.",
+  ITEM_NOT_FOUND: "Cart item not found.",
+  SUCCESS_DELETE_CART_ITEM: "Item deleted successfully.",
+  SUCCESS_ADD_ITEM_TO_CART: "Item added to cart successfully.",
+  SUCCESS_UPDATE_CART_ITEM_QUANTITY: "Item quantity updated successfully.",
+  SUCCESS_SYNC_CART: "Cart synced successfully.",
+  SUCCESS_GET_CART: "Cart fetched successfully.",
 };

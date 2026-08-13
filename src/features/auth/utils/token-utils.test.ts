@@ -112,7 +112,7 @@ describe("token utilities", () => {
 
       vi.mocked(requireJwtSecret).mockReturnValue("mock_secret");
 
-      const errMsg = "Something went wrong when creating refresh token!";
+      const errMsg = "Something went wrong when creating refresh token.";
       const mockError = new Error(errMsg);
 
       vi.mocked(createRefreshTokenService).mockRejectedValue(mockError);

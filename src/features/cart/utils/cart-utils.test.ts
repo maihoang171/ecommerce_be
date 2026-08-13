@@ -1,8 +1,14 @@
 import { beforeEach } from "node:test";
 import { describe, expect, it, vi } from "vitest";
 import { prisma } from "../../../lib/prisma";
-import { mockCart, mockCartItems } from "../../../tests/mockData";
-import { createCartService, findItemInCart } from "../utils/cart-utils";
+import { mockCart, mockCartItems, mockUserData } from "../../../tests/mockData";
+import {
+  createCartService,
+  findCartItemWithOwnerCheck,
+  findItemInCart,
+} from "../utils/cart-utils";
+import { CART_MESSAGES } from "../constants/cart-constants";
+import { NotFoundError } from "../../../errors/custom-errors";
 
 vi.mock("../../../lib/prisma", () => ({
   prisma: {
@@ -10,6 +16,9 @@ vi.mock("../../../lib/prisma", () => ({
     cart: {
       findFirst: vi.fn(),
       create: vi.fn(),
+    },
+    cartItem: {
+      findFirst: vi.fn(),
     },
   },
 }));
@@ -55,6 +64,27 @@ describe("cart utils", () => {
         item!.productVariantId,
         item!.cartId,
       );
+
+      expect(res).toEqual(mockCartItems[0]);
+    });
+  });
+
+  const mockCartItemId = mockCartItems[0]!.id;
+  const mockUserId = mockUserData.id;
+
+  describe("findCartItemWithOwnerCheck", () => {
+    it("should throw error when cart item not found", async () => {
+      vi.mocked(prisma.cartItem.findFirst).mockResolvedValue(null);
+
+      await expect(
+        findCartItemWithOwnerCheck(mockCartItemId, mockUserId),
+      ).rejects.toThrow(new NotFoundError(CART_MESSAGES.ITEM_NOT_FOUND));
+    });
+
+    it("should return cart item on success ", async () => {
+      vi.mocked(prisma.cartItem.findFirst).mockResolvedValue(mockCartItems[0]);
+
+      const res = await findCartItemWithOwnerCheck(mockCartItemId, mockUserId);
 
       expect(res).toEqual(mockCartItems[0]);
     });

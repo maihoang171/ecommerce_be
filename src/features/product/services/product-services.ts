@@ -1,7 +1,9 @@
 import { prisma } from "../../../lib/prisma";
 import { NotFoundError } from "../../../errors/custom-errors";
-import type { Prisma } from "@prisma/client";
+import type { Prisma, ProductVariant } from "@prisma/client";
 import { PRODUCT_MESSAGES } from "../constant/product-constants";
+import { includes } from "zod";
+import { CART_MESSAGES } from "../../cart/constants/cart-constants";
 
 export const findProductService = async (
   productId: number,
@@ -19,20 +21,41 @@ export const findProductService = async (
   });
 };
 
+interface IFindVariantOptions {
+  cartItemId?: number;
+  productId?: number;
+  color?: string;
+  size?: string;
+}
 export const findProductVariantService = async (
-  productId: number,
-  color: string,
-  size: string,
+  options: IFindVariantOptions,
   tx?: Prisma.TransactionClient,
 ) => {
-  const product = await findProductService(productId, tx);
+  const { cartItemId, productId, color, size } = options;
+  if (cartItemId) {
+    const cartItem = await prisma.cartItem.findUnique({
+      where: {
+        id: cartItemId,
+      },
+      include: { productVariant: true },
+    });
+
+    if (!cartItem) {
+      throw new NotFoundError(CART_MESSAGES.ITEM_NOT_FOUND);
+    }
+
+    return cartItem.productVariant;
+  }
+
+  const product = await findProductService(Number(productId), tx);
   if (!product) {
     throw new NotFoundError(PRODUCT_MESSAGES.PRODUCT_NOT_FOUND);
   }
 
-  const variant = product?.variants.find(
-    (v: any) => v.color === color && v.size === size,
+  const variant = product.variants.find(
+    (v: ProductVariant) => v.color === color && v.size === size,
   );
+
   if (!variant) {
     throw new NotFoundError(PRODUCT_MESSAGES.VARIANT_NOT_FOUND);
   }

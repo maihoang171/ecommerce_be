@@ -3,6 +3,7 @@ import { findCampaignListService } from "../services/campaign-services";
 import { findCampaignListController } from "./campaign-controllers";
 import { sendSuccess } from "../../../utils/response-utils";
 import { mockCategoryList } from "../../../tests/mockData";
+import { CAMPAIGN_MESSAGE } from "../constants/campaign";
 
 vi.mock("../../../utils/response-utils", () => ({
   sendSuccess: vi.fn(),
@@ -38,6 +39,6 @@ describe("findCampaignListController", () => {
 
     await findCampaignListController(mockReq, mockRes, mockNext);
 
-    expect(sendSuccess).toHaveBeenCalledWith(mockRes, 200, mockCampaignList);
+    expect(sendSuccess).toHaveBeenCalledWith({res: mockRes,data: mockCampaignList, message: CAMPAIGN_MESSAGE.SUCCESS_GET_CAMPAIGN_LIST});
   });
 });

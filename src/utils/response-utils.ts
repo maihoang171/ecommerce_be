@@ -7,12 +7,18 @@ export type ApiResponse<T> = {
   data?: T | null;
 };
 
-export const sendSuccess = <T>(
-  res: Response,
-  statusCode: number,
-  data: T,
-  message: string = "",
-) => {
+interface sendSuccessProps<T> {
+  res: Response;
+  statusCode?: number;
+  data?: T | null;
+  message: string;
+}
+export const sendSuccess = <T = null>({
+  res,
+  statusCode = 200,
+  data = null,
+  message = "",
+}: sendSuccessProps<T>) => {
   const payload: ApiResponse<T> = {
     success: true,
     data,

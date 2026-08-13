@@ -16,7 +16,7 @@ authRouter.post("/login", loginController);
 
 authRouter.get("/me", authenticateJwt, getMeController);
 
-authRouter.get("/refresh-token", refreshTokenController);
+authRouter.get("/refresh-token", authenticateJwt, refreshTokenController);
 
 authRouter.post("/logout", logoutController);
 

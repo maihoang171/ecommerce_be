@@ -5,3 +5,6 @@ export const CategorySizes: Record<CategoryType, string[]> = {
   BOTTOM: ["28", "29", "30", "31", "32"],
 };
 
+export const CATEGORY_MESSAGE = {
+  SUCCESS_GET_CATEGORY_LIST: "Category list fetched successfully.",
+};

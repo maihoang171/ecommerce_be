@@ -11,6 +11,7 @@ import {
 } from "../services/product-services";
 import { sendSuccess } from "../../../utils/response-utils";
 import { mockProductList } from "../../../tests/mockData";
+import { PRODUCT_MESSAGES } from "../constant/product-constants";
 
 vi.mock("../services/product-services", () => ({
   findProductService: vi.fn(),
@@ -68,9 +69,13 @@ describe("findProductController", () => {
     vi.mocked(findRelatedProductsService).mockResolvedValue(relatedProducts);
     await findProductController(mockReq, mockRes, mockNext);
 
-    expect(sendSuccess).toHaveBeenCalledWith(mockRes, 200, {
-      ...mockProduct,
-      relatedProducts,
+    expect(sendSuccess).toHaveBeenCalledWith({
+      res: mockRes,
+      data: {
+        ...mockProduct,
+        relatedProducts,
+      },
+      message: PRODUCT_MESSAGES.SUCCESS_GET_PRODUCT,
     });
     expect(mockNext).not.toHaveBeenCalled();
   });
@@ -92,7 +97,7 @@ describe("searchProductsController", () => {
 
     await searchProductsController(mockReq, mockRes, mockNext);
 
-    expect(sendSuccess).toHaveBeenCalledWith(mockRes, 200, []);
+    expect(sendSuccess).toHaveBeenCalledWith({res: mockRes,data: [], message: PRODUCT_MESSAGES.SUCCESS_SEARCH_NO_QUERY});
   });
 
   it("should return empty data array if query contains only spaces", async () => {
@@ -100,7 +105,7 @@ describe("searchProductsController", () => {
 
     await searchProductsController(mockReq, mockRes, mockNext);
 
-    expect(sendSuccess).toHaveBeenCalledWith(mockRes, 200, []);
+    expect(sendSuccess).toHaveBeenCalledWith({res: mockRes,data: [], message: PRODUCT_MESSAGES.SUCCESS_SEARCH_NO_QUERY});
     expect(searchProductsService).not.toHaveBeenCalled();
   });
 
@@ -109,7 +114,7 @@ describe("searchProductsController", () => {
 
     await searchProductsController(mockReq, mockRes, mockNext);
 
-    expect(sendSuccess).toHaveBeenCalledWith(mockRes, 200, []);
+    expect(sendSuccess).toHaveBeenCalledWith({res: mockRes,data: [], message: PRODUCT_MESSAGES.SUCCESS_SEARCH_NO_QUERY});
     expect(searchProductsService).not.toHaveBeenCalled();
   });
 
@@ -118,7 +123,10 @@ describe("searchProductsController", () => {
 
     await searchProductsController(mockReq, mockRes, mockNext);
 
-    expect(sendSuccess).toHaveBeenCalledWith(mockRes, 200, mockProductList);
+    expect(sendSuccess).toHaveBeenCalledWith({
+      res: mockRes,
+      data: mockProductList,
+    message: PRODUCT_MESSAGES.SUCCESS_SEARCH});
   });
 
   it("should call next when an error occurred", async () => {

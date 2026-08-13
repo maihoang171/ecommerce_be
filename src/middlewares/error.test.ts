@@ -32,7 +32,7 @@ describe("errorHandler", () => {
     );
   });
   it("should return status code 500 and default error message on unknown error", () => {
-    const mockErrMessage = "Internal server error!";
+    const mockErrMessage = "Internal server error.";
     const mockError = new Error("") as ErrorWithStatusCode;
 
     errorHandler(mockError, mockReq, mockRes, mockNext);
@@ -41,7 +41,7 @@ describe("errorHandler", () => {
   });
 
   it("should return status code 409 and error message on duplicate record error", () => {
-    const mockErrMessage = "Duplicate record found!";
+    const mockErrMessage = "Duplicate record found.";
     const mockError = new Error(mockErrMessage) as ErrorWithStatusCode;
     mockError.code = "P2002";
 
@@ -51,10 +51,10 @@ describe("errorHandler", () => {
   });
 
   it("should return status code 500 and error message on prisma error", () => {
-    const mockErrMsg = "Prisma error!";
+    const mockErrMsg = "Prisma error.";
 
     const mockErrMsgRes =
-      "Server is undergoing maintenance. Please try again later!";
+      "Server is undergoing maintenance. Please try again later.";
     const mockError = new Error(mockErrMsgRes) as ErrorWithStatusCode;
     mockError.message = mockErrMsg;
 
@@ -69,7 +69,7 @@ describe("errorHandler", () => {
   });
 
   it("should return status code 400 and error message on ZodError", () => {
-    const mockErrMessage = "Missing fields or invalid input!";
+    const mockErrMessage = "Missing fields or invalid input.";
     const mockError = new ZodError([]);
 
     errorHandler(

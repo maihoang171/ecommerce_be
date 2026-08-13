@@ -1,5 +1,8 @@
 import { describe, vi, expect, it, beforeEach } from "vitest";
-import { findCategoryListService, findProductListByCategorySlugService } from "../services/category-services";
+import {
+  findCategoryListService,
+  findProductListByCategorySlugService,
+} from "../services/category-services";
 import {
   findCategoryListController,
   findProductListByCategorySlugController,
@@ -10,6 +13,7 @@ import {
   mockCategoryListResponse,
   mockProductListResponse,
 } from "../../../tests/mockResponse";
+import { CATEGORY_MESSAGE } from "../constant/category";
 
 vi.mock("../services/category-services", () => ({
   findCategoryListService: vi.fn(),
@@ -37,11 +41,11 @@ describe("find category list", () => {
     await findCategoryListController(mockReq as any, mockRes as any, mockNext);
 
     expect(findCategoryListService).toHaveBeenCalled();
-    expect(sendSuccess).toHaveBeenCalledWith(
-      mockReq,
-      200,
-      mockCategoryListResponse,
-    );
+    expect(sendSuccess).toHaveBeenCalledWith({
+      res: mockRes,
+      data: mockCategoryListResponse,
+      message: CATEGORY_MESSAGE.SUCCESS_GET_CATEGORY_LIST,
+    });
   });
 
   it("should call next when error occurred", async () => {
@@ -55,7 +59,7 @@ describe("find category list", () => {
   });
 });
 
-describe("find productList", () => {
+describe("find productList by category slug", () => {
   let mockReq = {
     params: {},
   } as any;
@@ -73,7 +77,7 @@ describe("find productList", () => {
 
     const errArg = mockNext.mock.calls[0]![0];
     expect(errArg.statusCode).toBe(400);
-    expect(errArg.message).toBe("Missing category slug!");
+    expect(errArg.message).toBe("Missing category slug.");
   });
 
   it("should pass error to next() on internal server error", async () => {
@@ -105,12 +109,13 @@ describe("find productList", () => {
     vi.mocked(findProductListByCategorySlugService).mockResolvedValue(
       mockProductListResponse as any,
     );
+
     await findProductListByCategorySlugController(mockReq, mockRes, mockNext);
 
-    expect(sendSuccess).toHaveBeenCalledWith(
-      mockRes,
-      200,
-      mockProductListResponse,
-    );
+    expect(sendSuccess).toHaveBeenCalledWith({
+      res: mockRes,
+      data: mockProductListResponse,
+      message: CATEGORY_MESSAGE.SUCCESS_GET_CATEGORY_LIST,
+    });
   });
 });
