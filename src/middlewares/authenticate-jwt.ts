@@ -31,13 +31,13 @@ export const authenticateJwt = (
     const authHeader = req.headers.authorization;
 
     if (!authHeader || !authHeader.startsWith("Bearer ")) {
-      throw new UnauthorizedError("Token is missing or invalid format!");
+      throw new UnauthorizedError("Token is missing or invalid format.");
     }
 
     const accessToken = authHeader.split(" ")[1];
 
     if (!accessToken) {
-      throw new UnauthorizedError("Token is missing or invalid format!");
+      throw new UnauthorizedError("Token is missing or invalid format.");
     }
 
     const decoded = jwt.verify(accessToken, jwtSecret);
@@ -46,7 +46,7 @@ export const authenticateJwt = (
     next();
   } catch (error) {
     next(
-      new UnauthorizedError("Invalid or expired token. Please login again!"),
+      new UnauthorizedError("Invalid or expired token. Please login again."),
     );
   }
 };

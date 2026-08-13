@@ -1,5 +1,4 @@
-import { beforeEach } from "node:test";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi, beforeEach } from "vitest";
 import { prisma } from "../../../lib/prisma";
 import {
   mockCart,
@@ -14,23 +13,14 @@ import {
   deleteCartItemService,
   findCartService,
   syncCartService,
+  updateCartItemQuantityService,
 } from "../services/cart-services";
 import { findUserByIdService } from "../../auth/services/auth-services";
 import { BadRequestError, NotFoundError } from "../../../errors/custom-errors";
 import { findProductVariantService } from "../../product/services/product-services";
 import { AUTH_MESSAGES } from "../../auth/constants/auth-constants";
 import { CART_MESSAGES } from "../constants/cart-constants";
-
-vi.mock("../../../lib/prisma", () => ({
-  prisma: {
-    $transaction: vi.fn(),
-    cart: {
-      findFirst: vi.fn(),
-      create: vi.fn(),
-      findUnique: vi.fn(),
-    },
-  },
-}));
+import { PRODUCT_MESSAGES } from "../../product/constant/product-constants";
 
 vi.mock("../../auth/services/auth-services", () => ({
   findUserByIdService: vi.fn(),
@@ -49,6 +39,8 @@ vi.mock("../../../lib/prisma", () => ({
       findUnique: vi.fn(),
     },
     cartItem: {
+      findFirst: vi.fn(),
+      update: vi.fn(),
       delete: vi.fn(),
       deleteMany: vi.fn(),
     },
@@ -151,7 +143,7 @@ describe("cart services", () => {
           mockParams.productId,
           mockParams.color,
           mockParams.size,
-          99,
+          99, //exceed quantity
         );
       } catch (error: any) {
         expect(error).instanceOf(BadRequestError);
@@ -159,7 +151,7 @@ describe("cart services", () => {
       }
     });
 
-    it("should  update add existed item quantity plus 1 and return cart on success", async () => {
+    it("should update existed item quantity  and return cart on success", async () => {
       vi.mocked(findUserByIdService).mockResolvedValue(mockUserData);
 
       vi.mocked(findProductVariantService).mockResolvedValue(
@@ -174,15 +166,8 @@ describe("cart services", () => {
         },
       );
 
-      vi.mocked(mockTx.cartItem.findFirst).mockResolvedValue(mockCartItems[1]);
-
-      const updateCartItem = {
-        ...mockCartItems[1],
-        quantity: mockCartItems[1]!.quantity + 1,
-      };
-
-      vi.mocked(mockTx.cartItem.update).mockResolvedValue(updateCartItem);
-      vi.mocked(mockTx.cart.findUnique).mockResolvedValue(mockCart);
+      const existingCartItem = mockCartItems[1];
+      vi.mocked(mockTx.cartItem.findFirst).mockResolvedValue(existingCartItem);
 
       const res = await addToCartService(
         mockParams.userId,
@@ -192,7 +177,19 @@ describe("cart services", () => {
         mockParams.quantity,
       );
 
-      expect(res).toBe(mockCart);
+      const expectedTargetQty =
+        existingCartItem!.quantity + mockParams.quantity;
+
+      expect(mockTx.cartItem.update).toHaveBeenCalledWith({
+        where: {
+          id: existingCartItem!.id,
+        },
+        data: {
+          quantity: expectedTargetQty,
+        },
+      });
+
+      expect(mockTx.cartItem.update).toHaveBeenCalledTimes(1);
     });
 
     it("should create new cart and add new item on success", async () => {
@@ -222,15 +219,13 @@ describe("cart services", () => {
       const resCart = { ...mockCart, items: [newItem] };
       vi.mocked(mockTx.cart.findUnique).mockResolvedValue(resCart);
 
-      const res = await addToCartService(
+      await addToCartService(
         mockParams.userId,
         mockParams.productId,
         mockParams.color,
         mockParams.size,
         mockParams.quantity,
       );
-
-      expect(res).toBe(resCart);
     });
   });
 
@@ -241,6 +236,15 @@ describe("cart services", () => {
       vi.mocked(prisma.$transaction).mockImplementation(async (cb: any) => {
         return cb(mockTx);
       });
+    });
+
+    const mockUserId = 1;
+    it("should return when cart items length is equal 0", async () => {
+      vi.mocked(prisma.cart.findUnique).mockResolvedValue(mockCart);
+
+      await syncCartService(mockUserId, []);
+
+      expect(mockTx.cartItem.findMany).not.toHaveBeenCalled();
     });
 
     it("should create new cart when cart does not exist", async () => {
@@ -256,10 +260,9 @@ describe("cart services", () => {
 
       vi.mocked(prisma.cart.create).mockResolvedValue(mockCart);
 
-      const result = await syncCartService(1, mockCartItemsLocal);
+      await syncCartService(1, mockCartItemsLocal);
 
       expect(prisma.cart.create).toHaveBeenCalled();
-      expect(result).toEqual(mockCart);
     });
 
     it("should throw when variant is not found", async () => {
@@ -269,9 +272,9 @@ describe("cart services", () => {
 
       vi.mocked(mockTx.productVariant.findMany).mockResolvedValue([]);
 
-      await expect(syncCartService(1, mockCartItemsLocal)).rejects.toThrow(
-        new NotFoundError(CART_MESSAGES.VARIANT_NOT_FOUND),
-      );
+      await expect(
+        syncCartService(mockUserId, mockCartItemsLocal),
+      ).rejects.toThrow(new NotFoundError(PRODUCT_MESSAGES.VARIANT_NOT_FOUND));
     });
 
     it("should update existing cart item", async () => {
@@ -327,19 +330,82 @@ describe("cart services", () => {
       vi.clearAllMocks();
     });
 
-    it("should delete item on success", async () => {
-      const deletedItem = mockCartItems[0];
-      vi.mocked(prisma.cartItem.delete).mockResolvedValue(deletedItem);
+    const mockCartItemId = 2;
+    const mockUserId = 1;
 
-      const mockId = 2;
-      const result = await deleteCartItemService(mockId);
-      expect(prisma.cartItem.delete).toHaveBeenCalledWith({
+    it("should throw NotFoundError when count === 0", async () => {
+      vi.mocked(prisma.cartItem.deleteMany).mockResolvedValue({ count: 0 });
+
+      await expect(
+        deleteCartItemService(mockCartItemId, mockUserId),
+      ).rejects.toThrow(new NotFoundError(CART_MESSAGES.ITEM_NOT_FOUND));
+    });
+
+    it("should delete item on success", async () => {
+      vi.mocked(prisma.cartItem.deleteMany).mockResolvedValue({ count: 1 });
+
+      await deleteCartItemService(mockCartItemId, mockUserId);
+
+      expect(prisma.cartItem.deleteMany).toHaveBeenCalledWith({
         where: {
-          id: mockId,
+          id: mockCartItemId,
+          cart: {
+            userId: mockUserId,
+          },
         },
       });
+    });
+  });
 
-      expect(result).toEqual(deletedItem);
+  describe("updateCartItemQuantityService", () => {
+    beforeEach(() => {
+      vi.clearAllMocks();
+    });
+
+    const mockUserId = mockUserData.id;
+    const mockCartItemId = mockCartItems[0]!.id;
+
+    it("should throw error when request quantity exceed stock available", async () => {
+      vi.mocked(prisma.cartItem.findFirst).mockResolvedValue(mockCartItems[0]);
+
+      const mockNewQuantity = 100; // invalid quantity
+
+      await expect(
+        updateCartItemQuantityService(
+          mockUserId,
+          mockCartItemId,
+          mockNewQuantity,
+        ),
+      ).rejects.toThrow(BadRequestError);
+
+      expect(prisma.cartItem.findFirst).toHaveBeenCalledWith({
+        where: {
+          id: mockCartItemId,
+          cart: { userId: mockUserId },
+        },
+        include: {
+          productVariant: true,
+        },
+      });
+    });
+
+    it("should update item quantity on success", async () => {
+      vi.mocked(prisma.cartItem.findFirst).mockResolvedValue(mockCartItems[0]);
+
+      const mockNewQuantity = 1;
+      await updateCartItemQuantityService(
+        mockUserId,
+        mockCartItemId,
+        mockNewQuantity,
+      );
+
+      expect(prisma.cartItem.update).toHaveBeenCalledWith({
+        where: {
+          id: mockCartItemId,
+          cart: { userId: mockUserId },
+        },
+        data: { quantity: mockNewQuantity },
+      });
     });
   });
 });

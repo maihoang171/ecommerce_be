@@ -30,7 +30,11 @@ export const findProductController = async (
 
     const relatedProducts = await findRelatedProductsService(product.id);
 
-    sendSuccess(res, 200, { ...product, relatedProducts });
+    sendSuccess({
+      res,
+      data: { ...product, relatedProducts },
+      message: PRODUCT_MESSAGES.SUCCESS_GET_PRODUCT,
+    });
   } catch (error) {
     next(error);
   }
@@ -42,17 +46,25 @@ export const searchProductsController = async (
   next: NextFunction,
 ) => {
   try {
-    const rawQuery = req.query.q
+    const rawQuery = req.query.q;
 
-    const query = typeof rawQuery === "string" ? rawQuery.trim() : ""
+    const query = typeof rawQuery === "string" ? rawQuery.trim() : "";
 
     if (!query) {
-      return sendSuccess(res, 200, []);
+      return sendSuccess({
+        res,
+        data: [],
+        message: PRODUCT_MESSAGES.SUCCESS_SEARCH_NO_QUERY,
+      });
     }
 
     const products = await searchProductsService(query);
 
-    sendSuccess(res, 200, products);
+    sendSuccess({
+      res,
+      data: products,
+      message: PRODUCT_MESSAGES.SUCCESS_SEARCH,
+    });
   } catch (error) {
     next(error);
   }

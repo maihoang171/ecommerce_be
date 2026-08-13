@@ -297,6 +297,20 @@ export const mockUserData = {
   username: mockValidUserDataInput.username,
   isAdmin: false,
 };
+export const mockVariant = [{
+    id: 1,
+    productId: 1,
+    color: "Vintage Wash",
+    size: "L",
+    stockQuantity: 5
+  },
+  {
+    id: 2,
+    productId: 1,
+    color: "Vintage Wash",
+    size: "M",
+    stockQuantity: 3
+  },]
 
 export const mockCartItems = [
   {
@@ -304,12 +318,14 @@ export const mockCartItems = [
     cartId: 1,
     productVariantId: 1,
     quantity: 1,
+    productVariant: mockVariant[0]
   },
   {
     id: 2,
     cartId: 1,
     productVariantId: 2,
     quantity: 3,
+    productVariant: mockVariant[1]
   },
 ];
 
@@ -336,15 +352,3 @@ export const mockCartItemsLocal = [
   },
 ];
 
-export const mockVariant = [{
-    id: 1,
-    productId: 1,
-    color: "Vintage Wash",
-    size: "L",
-  },
-  {
-    id: 2,
-    productId: 1,
-    color: "Vintage Wash",
-    size: "M",
-  },]

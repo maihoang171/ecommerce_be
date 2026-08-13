@@ -8,5 +8,4 @@ const productRouter = express.Router();
 
 productRouter.get("/search", searchProductsController);
 productRouter.get("/:id", findProductController);
-
 export default productRouter;

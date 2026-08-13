@@ -13,15 +13,16 @@ describe("response utilities", () => {
     username: "HoangPham1",
   };
 
+  const mockMessage = "Successfully"
   describe("sendSuccess", () => {
     it("should call res.status and res.json with correct arguments", () => {
-      const mockStatusCode = 201;
-      sendSuccess(mockRes, mockStatusCode, mockData);
+      const mockStatusCode = 20;
+      sendSuccess({res: mockRes, statusCode: mockStatusCode, data: mockData, message: mockMessage});
       expect(mockRes.status).toHaveBeenCalledWith(mockStatusCode);
       expect(mockRes.json).toHaveBeenCalledWith({
         success: true,
         data: mockData,
-        message: "",
+        message: mockMessage,
       });
     });
   });
